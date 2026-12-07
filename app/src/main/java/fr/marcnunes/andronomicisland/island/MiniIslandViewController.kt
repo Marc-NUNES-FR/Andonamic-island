@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import fr.marcnunes.andronomicisland.R
@@ -17,7 +18,8 @@ class MiniIslandViewController(
     context: android.content.Context,
     private val windowManager: WindowManager,
     private val settings: SettingsRepository,
-    private val onClick: () -> Unit
+    private val onClick: () -> Unit,
+    private val onDismiss: () -> Unit
 ) {
 
     private val appContext = context.applicationContext
@@ -28,6 +30,7 @@ class MiniIslandViewController(
     private val pill: LinearLayout = view.findViewById(R.id.mini_pill)
     private val title: TextView = view.findViewById(R.id.mini_title)
     private val text: BlurredTextView = view.findViewById(R.id.mini_text)
+    private val close: ImageView = view.findViewById(R.id.mini_close)
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -51,6 +54,7 @@ class MiniIslandViewController(
 
     init {
         pill.setOnClickListener { onClick() }
+        close.setOnClickListener { onDismiss() }
     }
 
     fun show(titleText: String?, contentText: String?) {
@@ -65,6 +69,7 @@ class MiniIslandViewController(
         text.visibility = if (contentText.isNullOrEmpty()) View.GONE else View.VISIBLE
         text.text = contentText
         applyBlur()
+        close.visibility = if (titleText.isNullOrEmpty()) View.GONE else View.VISIBLE
         view.visibility = View.VISIBLE
         relayout()
     }
@@ -81,6 +86,7 @@ class MiniIslandViewController(
         val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
         title.setTextColor(contentColor)
         text.setTextColor(contentColor)
+        close.setColorFilter(contentColor)
     }
 
     fun applySettings() {

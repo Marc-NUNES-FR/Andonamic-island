@@ -58,6 +58,7 @@ class IslandOverlayService : Service() {
     private var controllerReady = false
     private var dotMode = false
     private var testMenuMode = false
+    private var dismissedMiniKey: String? = null
     private var tapCount = 0
     private var tapSettleJob: Job? = null
 
@@ -83,7 +84,8 @@ class IslandOverlayService : Service() {
             context = this,
             windowManager = windowManager,
             settings = settings,
-            onClick = ::openCurrentNotificationApp
+            onClick = ::openCurrentNotificationApp,
+            onDismiss = ::dismissMiniIsland
         )
 
         mediaWatcher = MediaSessionWatcher(this).also { it.start() }
@@ -218,6 +220,7 @@ class IslandOverlayService : Service() {
                 if (!settings.moduleNotifications) return
                 pinnedModuleIndex = null
                 testMenuMode = false
+                dismissedMiniKey = null
                 lastNotification = event.content
                 lastNotificationAt = SystemClock.elapsedRealtime()
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
@@ -346,7 +349,10 @@ class IslandOverlayService : Service() {
 
     private fun updateMiniIsland(content: IslandContent) {
         val mini = miniIsland ?: return
-        if (settings.miniIslandEnabled && content is IslandContent.Notification) {
+        if (settings.miniIslandEnabled &&
+            content is IslandContent.Notification &&
+            content.key != dismissedMiniKey
+        ) {
             mini.show(
                 titleText = content.title,
                 contentText = content.text.ifEmpty { content.appLabel }
@@ -354,6 +360,11 @@ class IslandOverlayService : Service() {
         } else {
             mini.hide()
         }
+    }
+
+    private fun dismissMiniIsland() {
+        (lastContent as? IslandContent.Notification)?.let { dismissedMiniKey = it.key }
+        miniIsland?.hide()
     }
 
     private fun openCurrentNotificationApp() {

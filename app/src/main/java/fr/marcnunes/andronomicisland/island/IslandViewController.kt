@@ -177,7 +177,7 @@ class IslandViewController(
             IslandContent.TestMenu -> {
                 buildMenu()
                 setTouchable(true)
-                val rows = appContext.resources.getStringArray(R.array.test_options).size
+                val rows = appContext.resources.getStringArray(R.array.test_options).size + 1
                 animateSize(
                     (dp(MENU_WIDTH_DP) * settings.sizeScale).toFloat(),
                     ((rows * dp(MENU_ROW_HEIGHT_DP) + 2 * dp(MENU_V_PADDING_DP)) * settings.sizeScale).toFloat()
@@ -280,6 +280,18 @@ class IslandViewController(
     private fun buildMenu() {
         menuContainer.removeAllViews()
         menuRows.clear()
+        val titleRow = TextView(appContext)
+        titleRow.text = appContext.getString(R.string.test_choose_title)
+        titleRow.gravity = Gravity.CENTER
+        titleRow.textSize = 12f
+        titleRow.setTextColor(contentColorInt)
+        menuContainer.addView(
+            titleRow,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(MENU_ROW_HEIGHT_DP)
+            )
+        )
         val options = appContext.resources.getStringArray(R.array.test_options)
         options.forEachIndexed { index, label ->
             val row = TextView(appContext)
