@@ -45,6 +45,14 @@ sealed interface IslandContent {
     ) : IslandContent
 }
 
+enum class IslandGesture {
+    Tap,
+    SwipeLeft,
+    SwipeRight,
+    SwipeUp,
+    SwipeDown
+}
+
 sealed interface IslandEvent {
     data class NotificationPosted(val content: IslandContent.Notification) : IslandEvent
     data class MusicChanged(val content: IslandContent.Music?) : IslandEvent

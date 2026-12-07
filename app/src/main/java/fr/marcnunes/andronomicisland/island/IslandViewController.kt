@@ -31,8 +31,7 @@ class IslandViewController(
     context: Context,
     private val windowManager: WindowManager,
     private val settings: SettingsRepository,
-    private val onClickContent: (IslandContent) -> Unit,
-    private val onPositionChanged: (xPx: Int, yPx: Int) -> Unit
+    private val onGesture: (IslandGesture) -> Unit
 ) {
 
     private val appContext = context.applicationContext
@@ -48,9 +47,6 @@ class IslandViewController(
 
     private var downX = 0f
     private var downY = 0f
-    private var startWindowX = 0
-    private var startWindowY = 0
-    private var dragging = false
     private var downAt = 0L
 
     private var lastKey = ""
@@ -411,44 +407,31 @@ class IslandViewController(
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
-                    startWindowX = params.x
-                    startWindowY = params.y
-                    dragging = false
                     downAt = SystemClock.elapsedRealtime()
                     true
                 }
-                MotionEvent.ACTION_MOVE -> {
-                    if (!dragging && (abs(event.rawX - downX) > touchSlop ||
-                            abs(event.rawY - downY) > touchSlop)
-                    ) {
-                        dragging = true
-                    }
-                    if (dragging) {
-                        params.x = startWindowX + (event.rawX - downX).roundToInt()
-                        params.y =
-                            (startWindowY + (event.rawY - downY).roundToInt()).coerceAtLeast(-40)
-                        relayout()
-                    }
-                    true
-                }
                 MotionEvent.ACTION_UP -> {
-                    val quickTap = !dragging &&
-                        SystemClock.elapsedRealtime() - downAt < TAP_TIMEOUT_MS
-                    if (quickTap) {
-                        onClickContent(current)
-                    } else if (dragging) {
-                        onPositionChanged(params.x, params.y)
-                    }
-                    true
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    if (dragging) {
-                        onPositionChanged(params.x, params.y)
-                    }
+                    onGesture(detectGesture(event))
                     true
                 }
                 else -> false
             }
+        }
+    }
+
+    private fun detectGesture(event: MotionEvent): IslandGesture {
+        val dx = event.rawX - downX
+        val dy = event.rawY - downY
+        val adx = abs(dx)
+        val ady = abs(dy)
+        val quickTap = adx < touchSlop && ady < touchSlop &&
+            SystemClock.elapsedRealtime() - downAt < TAP_TIMEOUT_MS
+        return when {
+            quickTap -> IslandGesture.Tap
+            adx >= ady && dx > 0f -> IslandGesture.SwipeRight
+            adx >= ady -> IslandGesture.SwipeLeft
+            dy < 0f -> IslandGesture.SwipeUp
+            else -> IslandGesture.SwipeDown
         }
     }
 

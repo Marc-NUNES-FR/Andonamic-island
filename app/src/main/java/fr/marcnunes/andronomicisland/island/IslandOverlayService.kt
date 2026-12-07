@@ -34,7 +34,6 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.roundToInt
 import kotlin.random.Random
 
 class IslandOverlayService : Service() {
@@ -59,6 +58,7 @@ class IslandOverlayService : Service() {
     private var clockJob: Job? = null
     private var testResetJob: Job? = null
     private var controllerReady = false
+    private var lastContent: IslandContent = IslandContent.Hidden
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -73,8 +73,7 @@ class IslandOverlayService : Service() {
             context = this,
             windowManager = windowManager,
             settings = settings,
-            onClickContent = ::handleClick,
-            onPositionChanged = ::savePosition
+            onGesture = ::handleGesture
         )
         miniIsland = MiniIslandViewController(
             context = this,
@@ -294,6 +293,7 @@ class IslandOverlayService : Service() {
             settings.alwaysShowPill -> IslandContent.Idle
             else -> IslandContent.Hidden
         }
+        lastContent = content
         controller?.show(content)
         updateMiniIsland(content)
     }
@@ -325,19 +325,33 @@ class IslandOverlayService : Service() {
         }
     }
 
-    private fun handleClick(content: IslandContent) {
-        if (content is IslandContent.Pop) {
-            popIndex++
-            showPop()
-            return
+    private fun handleGesture(gesture: IslandGesture) {
+        when (gesture) {
+            IslandGesture.Tap ->
+                if (settings.popIslandEnabled) {
+                    popActive = true
+                    popIndex = 0
+                    showPop()
+                } else {
+                    openLinkedApp(lastContent)
+                }
+            IslandGesture.SwipeRight -> {
+                popActive = true
+                popIndex++
+                showPop()
+            }
+            IslandGesture.SwipeLeft -> {
+                popActive = true
+                popIndex--
+                showPop()
+            }
+            IslandGesture.SwipeUp -> {
+                popActive = false
+                popTimeoutJob?.cancel()
+                recompute()
+            }
+            IslandGesture.SwipeDown -> openLinkedApp(lastContent)
         }
-        if (settings.popIslandEnabled) {
-            popActive = true
-            popIndex = 0
-            showPop()
-            return
-        }
-        openLinkedApp(content)
     }
 
     private fun openLinkedApp(content: IslandContent) {
@@ -372,13 +386,6 @@ class IslandOverlayService : Service() {
             recompute()
         }
         recompute()
-    }
-
-    private fun savePosition(xPx: Int, yPx: Int) {
-        settings.horizontalOffsetPx = xPx
-        settings.verticalOffsetDp = (yPx / resources.displayMetrics.density)
-            .roundToInt()
-            .coerceIn(MIN_VERTICAL_OFFSET_DP, MAX_VERTICAL_OFFSET_DP)
     }
 
     private fun startForegroundCompat() {
