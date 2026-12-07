@@ -59,6 +59,7 @@ class IslandOverlayService : Service() {
     private var dotMode = false
     private var testMenuMode = false
     private var dismissedMiniKey: String? = null
+    private var miniRequested = false
     private var tapCount = 0
     private var tapSettleJob: Job? = null
 
@@ -78,7 +79,8 @@ class IslandOverlayService : Service() {
             windowManager = windowManager,
             settings = settings,
             onGesture = ::handleGesture,
-            onTestOption = ::onTestOptionPicked
+            onTestOption = ::onTestOptionPicked,
+            onExpandMini = ::expandMiniIsland
         )
         miniIsland = MiniIslandViewController(
             context = this,
@@ -221,6 +223,7 @@ class IslandOverlayService : Service() {
                 pinnedModuleIndex = null
                 testMenuMode = false
                 dismissedMiniKey = null
+                miniRequested = false
                 lastNotification = event.content
                 lastNotificationAt = SystemClock.elapsedRealtime()
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
@@ -353,7 +356,7 @@ class IslandOverlayService : Service() {
 
     private fun updateMiniIsland(content: IslandContent) {
         val mini = miniIsland ?: return
-        if (settings.miniIslandEnabled &&
+        if ((settings.miniIslandEnabled || miniRequested) &&
             content is IslandContent.Notification &&
             content.key != dismissedMiniKey
         ) {
@@ -364,6 +367,13 @@ class IslandOverlayService : Service() {
         } else {
             mini.hide()
         }
+    }
+
+    private fun expandMiniIsland() {
+        if (lastContent !is IslandContent.Notification) return
+        miniRequested = true
+        dismissedMiniKey = null
+        recompute()
     }
 
     private fun dismissMiniIsland() {

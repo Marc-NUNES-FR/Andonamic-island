@@ -34,7 +34,8 @@ class IslandViewController(
     private val windowManager: WindowManager,
     private val settings: SettingsRepository,
     private val onGesture: (IslandGesture) -> Unit,
-    private val onTestOption: (Int) -> Unit
+    private val onTestOption: (Int) -> Unit,
+    private val onExpandMini: () -> Unit
 ) {
 
     private val appContext = context.applicationContext
@@ -55,6 +56,7 @@ class IslandViewController(
     private val glass: LiquidGlassView = view.findViewById(R.id.island_glass)
     private val menuContainer: LinearLayout = view.findViewById(R.id.island_menu)
     private val menuClose: ImageView = view.findViewById(R.id.island_menu_close)
+    private val expandBtn: ImageView = view.findViewById(R.id.island_expand)
     private val menuRows = mutableListOf<TextView>()
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
 
@@ -62,6 +64,7 @@ class IslandViewController(
         pill.foreground = drawable(R.drawable.bg_island_highlight)
         pill.foreground?.alpha = 0
         menuClose.setOnClickListener { onTestOption(-1) }
+        expandBtn.setOnClickListener { onExpandMini() }
     }
 
     private var downX = 0f
@@ -159,6 +162,7 @@ class IslandViewController(
         pill.visibility = if (isMenu) View.GONE else View.VISIBLE
         menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
         menuClose.visibility = if (isMenu) View.VISIBLE else View.GONE
+        expandBtn.visibility = if (content is IslandContent.Notification) View.VISIBLE else View.GONE
         if (!attached) return
         val typeChanged = content::class != current::class
         val key = contentKey(content)
@@ -216,7 +220,8 @@ class IslandViewController(
                 )
                 setTouchable(true)
                 animateSize(
-                    targetWidth(display, withIcon = true, withWave = false),
+                    targetWidth(display, withIcon = true, withWave = false) +
+                        dp(EXPAND_BUTTON_EXTRA_DP),
                     expandedHeight()
                 )
             }
@@ -433,6 +438,7 @@ class IslandViewController(
             if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
         )
         menuClose.setColorFilter(contentColor)
+        expandBtn.setColorFilter(contentColor)
         menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
         icon.setColorFilter(contentColor)
@@ -607,6 +613,7 @@ class IslandViewController(
         const val MENU_WIDTH_DP = 190
         const val MENU_ROW_HEIGHT_DP = 36
         const val MENU_V_PADDING_DP = 8
+        const val EXPAND_BUTTON_EXTRA_DP = 26
         const val MAX_WIDTH_DP = 250
         private val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
         private val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()
