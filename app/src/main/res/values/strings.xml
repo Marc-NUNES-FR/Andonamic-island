@@ -91,4 +91,11 @@
     <string name="notif_service_text">The island keeps running in the background.</string>
     <string name="action_stop">Stop</string>
 
+    <string name="tiles_title">Tile sizes</string>
+    <string name="tile_notification">Notification</string>
+    <string name="tile_music">Music</string>
+    <string name="tile_timer">Timer</string>
+    <string name="tile_battery">Charging</string>
+    <string name="tile_clock">Clock</string>
+    <string name="tile_dot">Dot</string>
 </resources>

@@ -69,6 +69,7 @@ class IslandViewController(
     private var downAt = 0L
 
     private var lastKey = ""
+    private var activeScale = 1f
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -147,6 +148,7 @@ class IslandViewController(
 
     fun show(content: IslandContent) {
         ensureAttached()
+        activeScale = moduleScaleFor(content)
         if (!attached) return
         val typeChanged = content::class != current::class
         val key = contentKey(content)
@@ -169,7 +171,8 @@ class IslandViewController(
                 view.visibility = View.VISIBLE
                 bindRow(iconDrawable = null, text = null, waveVisible = false)
                 setTouchable(true)
-                animateSize(dp(DOT_SIZE_DP).toFloat(), dp(DOT_SIZE_DP).toFloat())
+                val dotSize = dp(DOT_SIZE_DP) * settings.sizeScale * settings.scaleDot
+                animateSize(dotSize, dotSize)
             }
             is IslandContent.Clock -> {
                 view.visibility = View.VISIBLE
@@ -256,6 +259,15 @@ class IslandViewController(
         ) {
             playSettlePop()
         }
+    }
+
+    private fun moduleScaleFor(content: IslandContent): Float = when (content) {
+        is IslandContent.Notification -> settings.scaleNotification
+        is IslandContent.Music -> settings.scaleMusic
+        is IslandContent.Countdown -> settings.scaleTimer
+        is IslandContent.Battery -> settings.scaleBattery
+        is IslandContent.Clock -> settings.scaleClock
+        else -> 1f
     }
 
     private fun contentKey(content: IslandContent): String = when (content) {
@@ -500,7 +512,8 @@ class IslandViewController(
 
     private fun compactHeight(): Float = dp(COMPACT_HEIGHT_DP) * settings.sizeScale
 
-    private fun expandedHeight(): Float = dp(EXPANDED_HEIGHT_DP) * settings.sizeScale
+    private fun expandedHeight(): Float =
+        dp(EXPANDED_HEIGHT_DP) * settings.sizeScale * activeScale
 
     private fun targetWidth(text: String, withIcon: Boolean, withWave: Boolean): Float {
         var width = dp(ROW_PADDING_DP) * 2f + title.paint.measureText(text)
@@ -508,7 +521,7 @@ class IslandViewController(
         if (withWave) width += dp(WAVE_WIDTH_DP) + dp(GAP_DP)
         val maxWidth = dp(MAX_WIDTH_DP) * settings.sizeScale
         val minWidth = compactWidth() * 1.6f
-        return width.coerceIn(minWidth, maxWidth)
+        return width.coerceIn(minWidth, maxWidth) * activeScale
     }
 
     private fun formatDuration(remainingMs: Long): String {
