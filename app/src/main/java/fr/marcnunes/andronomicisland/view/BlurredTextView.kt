@@ -23,17 +23,19 @@ class BlurredTextView @JvmOverloads constructor(
     private fun applyBlur() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            renderEffect = if (blurRadiusPx > 0f) {
-                RenderEffect.createBlurEffect(
-                    blurRadiusPx,
-                    blurRadiusPx,
-                    Shader.TileMode.CLAMP
-                )
-            } else {
-                null
-            }
+            setRenderEffect(
+                if (blurRadiusPx > 0f) {
+                    RenderEffect.createBlurEffect(
+                        blurRadiusPx,
+                        blurRadiusPx,
+                        Shader.TileMode.CLAMP
+                    )
+                } else {
+                    null
+                }
+            )
         } else {
-            renderEffect = null
+            setRenderEffect(null)
             if (blurRadiusPx > 0f) {
                 setLayerType(View.LAYER_TYPE_SOFTWARE, null)
                 paint.maskFilter = BlurMaskFilter(blurRadiusPx, BlurMaskFilter.Blur.NORMAL)
