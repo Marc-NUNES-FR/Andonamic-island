@@ -165,6 +165,12 @@ class IslandViewController(
                 setTouchable(false)
                 animateSize(compactWidth(), compactHeight())
             }
+            IslandContent.Dot -> {
+                view.visibility = View.VISIBLE
+                bindRow(iconDrawable = null, text = null, waveVisible = false)
+                setTouchable(true)
+                animateSize(dp(DOT_SIZE_DP).toFloat(), dp(DOT_SIZE_DP).toFloat())
+            }
             is IslandContent.Clock -> {
                 view.visibility = View.VISIBLE
                 bindRow(
@@ -521,6 +527,7 @@ class IslandViewController(
         const val COMPACT_WIDTH_DP = 92
         const val COMPACT_HEIGHT_DP = 30
         const val EXPANDED_HEIGHT_DP = 50
+        const val DOT_SIZE_DP = 16
         const val MAX_WIDTH_DP = 250
         private val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
         private val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()

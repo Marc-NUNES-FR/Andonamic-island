@@ -11,6 +11,8 @@ sealed interface IslandContent {
 
     data object Idle : IslandContent
 
+    data object Dot : IslandContent
+
     data class Notification(
         val pkg: String,
         val appLabel: String,

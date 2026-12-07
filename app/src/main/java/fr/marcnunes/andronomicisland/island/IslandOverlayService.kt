@@ -56,6 +56,10 @@ class IslandOverlayService : Service() {
     private var clockJob: Job? = null
     private var testResetJob: Job? = null
     private var controllerReady = false
+    private var dotMode = false
+    private var tapCount = 0
+    private var tapSettleJob: Job? = null
+
     private var lastContent: IslandContent = IslandContent.Hidden
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -125,6 +129,8 @@ class IslandOverlayService : Service() {
         clockJob = null
         testResetJob?.cancel()
         testResetJob = null
+        tapSettleJob?.cancel()
+        tapSettleJob = null
         miniIsland?.detach()
         controller?.detach()
         serviceScope.cancel()
@@ -287,6 +293,7 @@ class IslandOverlayService : Service() {
         val timerState = TimerRepository.state.value
         val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
         val content: IslandContent = when {
+            dotMode -> IslandContent.Dot
             pinnedModuleIndex != null -> pinnedModule()
             timerActive -> IslandContent.Countdown(
                 remainingMs = TimerRepository.remainingMs.value,
@@ -333,8 +340,12 @@ class IslandOverlayService : Service() {
     }
 
     private fun handleGesture(gesture: IslandGesture) {
+        if (dotMode) {
+            if (gesture == IslandGesture.Tap) registerTap()
+            return
+        }
         when (gesture) {
-            IslandGesture.Tap -> openLinkedApp(lastContent)
+            IslandGesture.Tap -> registerTap()
             IslandGesture.SwipeRight -> {
                 pinnedModuleIndex = (pinnedModuleIndex ?: -1) + 1
                 recompute()
@@ -348,6 +359,36 @@ class IslandOverlayService : Service() {
                 recompute()
             }
             IslandGesture.SwipeDown -> openLinkedApp(lastContent)
+        }
+    }
+
+    private fun registerTap() {
+        tapCount++
+        tapSettleJob?.cancel()
+        tapSettleJob = serviceScope.launch {
+            delay(MULTI_TAP_WINDOW_MS)
+            val count = tapCount
+            tapCount = 0
+            onTapSettled(count)
+        }
+    }
+
+    private fun onTapSettled(count: Int) {
+        if (dotMode) {
+            if (count >= 2) {
+                dotMode = false
+                pinnedModuleIndex = null
+                recompute()
+            }
+            return
+        }
+        when {
+            count >= 3 -> {
+                dotMode = true
+                pinnedModuleIndex = null
+                recompute()
+            }
+            count == 1 -> openLinkedApp(lastContent)
         }
     }
 
@@ -447,6 +488,7 @@ class IslandOverlayService : Service() {
         private const val ACTION_STOP = "fr.marcnunes.andronomicisland.action.STOP"
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
         private const val FINISHED_DISPLAY_MS = 10_000L
+        private const val MULTI_TAP_WINDOW_MS = 400L
         private const val TEST_DISPLAY_MS = 15_000L
         private const val START_DELAY_MS = 10_000L
         const val MIN_VERTICAL_OFFSET_DP = -20
