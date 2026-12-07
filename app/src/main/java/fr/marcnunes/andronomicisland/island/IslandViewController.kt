@@ -221,6 +221,7 @@ class IslandViewController(
                     expandedHeight()
                 )
             }
+        }
         if (typeChanged) fadeIn(icon, title, wave)
         if ((typeChanged || keyChanged) &&
             content !is IslandContent.Countdown &&
