@@ -57,7 +57,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pickerSeconds: NumberPicker
     private lateinit var btnTimerToggle: Button
     private lateinit var btnTimerReset: Button
-    private lateinit var btnTestPill: Button
+    private lateinit var btnTestNotification: Button
+    private lateinit var btnTestMusic: Button
+    private lateinit var btnTestTimer: Button
+    private lateinit var btnTestBattery: Button
+    private lateinit var btnTestPop: Button
     private lateinit var btnStopService: Button
 
     private var suppressSwitchCallback = false
@@ -128,7 +132,11 @@ class MainActivity : AppCompatActivity() {
         pickerSeconds = findViewById(R.id.picker_seconds)
         btnTimerToggle = findViewById(R.id.btn_timer_toggle)
         btnTimerReset = findViewById(R.id.btn_timer_reset)
-        btnTestPill = findViewById(R.id.btn_test_pill)
+        btnTestNotification = findViewById(R.id.btn_test_notification)
+        btnTestMusic = findViewById(R.id.btn_test_music)
+        btnTestTimer = findViewById(R.id.btn_test_timer)
+        btnTestBattery = findViewById(R.id.btn_test_battery)
+        btnTestPop = findViewById(R.id.btn_test_pop)
         btnStopService = findViewById(R.id.btn_stop_service)
     }
 
@@ -289,7 +297,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupTestUi() {
-        btnTestPill.setOnClickListener {
+        btnTestNotification.setOnClickListener {
+            ensureServiceRunning()
+            IslandBus.post(IslandEvent.TestNotification)
+        }
+        btnTestMusic.setOnClickListener {
+            ensureServiceRunning()
+            IslandBus.post(IslandEvent.TestMusic)
+        }
+        btnTestTimer.setOnClickListener {
+            ensureServiceRunning()
+            IslandBus.post(IslandEvent.TestTimer)
+        }
+        btnTestBattery.setOnClickListener {
+            ensureServiceRunning()
+            IslandBus.post(IslandEvent.TestBattery)
+        }
+        btnTestPop.setOnClickListener {
             ensureServiceRunning()
             IslandBus.post(IslandEvent.TestPop)
         }

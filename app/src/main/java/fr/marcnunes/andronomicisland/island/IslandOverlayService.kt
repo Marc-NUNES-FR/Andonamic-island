@@ -35,6 +35,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 class IslandOverlayService : Service() {
 
@@ -56,6 +57,7 @@ class IslandOverlayService : Service() {
     private var lastPop: IslandContent.Pop? = null
     private var popTimeoutJob: Job? = null
     private var clockJob: Job? = null
+    private var testResetJob: Job? = null
     private var controllerReady = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -124,6 +126,8 @@ class IslandOverlayService : Service() {
         batteryWatcher?.stop()
         clockJob?.cancel()
         clockJob = null
+        testResetJob?.cancel()
+        testResetJob = null
         miniIsland?.detach()
         controller?.detach()
         serviceScope.cancel()
@@ -215,8 +219,42 @@ class IslandOverlayService : Service() {
             IslandEvent.Unplugged -> {
                 battery = null
             }
-            IslandEvent.TestPop -> {
+            IslandEvent.TestNotification -> {
+                val app = randomFrom(R.array.test_app_labels)
+                lastNotification = IslandContent.Notification(
+                    pkg = packageName,
+                    appLabel = app,
+                    title = app,
+                    text = randomFrom(R.array.test_messages),
+                    icon = null,
+                    key = "test-${System.currentTimeMillis()}"
+                )
+                lastNotificationAt = SystemClock.elapsedRealtime()
+                scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+            }
+            IslandEvent.TestMusic -> {
+                music = IslandContent.Music(
+                    pkg = packageName,
+                    title = randomFrom(R.array.test_music_titles),
+                    artist = randomFrom(R.array.test_music_artists),
+                    art = null
+                )
+                scheduleTestReset(10_000L) { music = null }
+            }
+            IslandEvent.TestTimer -> {
                 TimerRepository.start(30_000L)
+            }
+            IslandEvent.TestBattery -> {
+                battery = IslandContent.Battery(
+                    percent = Random.nextInt(60, 101),
+                    charging = true
+                )
+                scheduleTestReset(NOTIFICATION_DISPLAY_MS) { battery = null }
+            }
+            IslandEvent.TestPop -> {
+                popActive = true
+                showPop()
+                popIndex++
             }
         }
         recompute()
@@ -301,6 +339,18 @@ class IslandOverlayService : Service() {
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(launch)
     }
+
+    private fun scheduleTestReset(delayMs: Long, reset: () -> Unit) {
+        testResetJob?.cancel()
+        testResetJob = serviceScope.launch {
+            delay(delayMs)
+            reset()
+            recompute()
+        }
+    }
+
+    private fun randomFrom(resId: Int): String =
+        resources.getStringArray(resId).random()
 
     private fun showPop() {
         lastPop = PopIslandCatalog.content(this, popIndex)

@@ -50,6 +50,10 @@ sealed interface IslandEvent {
     data class MusicChanged(val content: IslandContent.Music?) : IslandEvent
     data class Charging(val percent: Int) : IslandEvent
     data object Unplugged : IslandEvent
+    data object TestNotification : IslandEvent
+    data object TestMusic : IslandEvent
+    data object TestTimer : IslandEvent
+    data object TestBattery : IslandEvent
     data object TestPop : IslandEvent
 }
 
