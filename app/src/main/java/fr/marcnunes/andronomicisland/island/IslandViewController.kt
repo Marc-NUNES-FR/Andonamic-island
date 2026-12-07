@@ -54,12 +54,14 @@ class IslandViewController(
     private val wave: WaveView = view.findViewById(R.id.island_wave)
     private val glass: LiquidGlassView = view.findViewById(R.id.island_glass)
     private val menuContainer: LinearLayout = view.findViewById(R.id.island_menu)
+    private val menuClose: ImageView = view.findViewById(R.id.island_menu_close)
     private val menuRows = mutableListOf<TextView>()
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
 
     init {
         pill.foreground = drawable(R.drawable.bg_island_highlight)
         pill.foreground?.alpha = 0
+        menuClose.setOnClickListener { onTestOption(-1) }
     }
 
     private var downX = 0f
@@ -156,6 +158,7 @@ class IslandViewController(
         val isMenu = content is IslandContent.TestMenu
         pill.visibility = if (isMenu) View.GONE else View.VISIBLE
         menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
+        menuClose.visibility = if (isMenu) View.VISIBLE else View.GONE
         if (!attached) return
         val typeChanged = content::class != current::class
         val key = contentKey(content)
@@ -426,6 +429,10 @@ class IslandViewController(
         )
         val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
         contentColorInt = contentColor
+        menuContainer.background = drawable(
+            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
+        )
+        menuClose.setColorFilter(contentColor)
         menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
         icon.setColorFilter(contentColor)

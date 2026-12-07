@@ -253,6 +253,10 @@ class IslandOverlayService : Service() {
 
     private fun onTestOptionPicked(index: Int) {
         testMenuMode = false
+        if (index == -1) {
+            recompute()
+            return
+        }
         when (index) {
             0 -> showTestNotification()
             1 -> showTestMusic()
