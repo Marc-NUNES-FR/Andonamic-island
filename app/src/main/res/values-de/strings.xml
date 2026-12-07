@@ -34,10 +34,6 @@
     <string name="timer_resume">Fortsetzen</string>
     <string name="timer_reset">Zurücksetzen</string>
     <string name="timer_finished">Fertig!</string>
-    <string name="test_notification">Bang: Benachrichtigung 📩</string>
-    <string name="test_music">Bang: Musik 🎵</string>
-    <string name="test_timer">Bang: Timer ⏱️ (30 s)</string>
-    <string name="test_battery">Bang: Laden 🔋</string>
     <string name="stop_service">Insel stoppen</string>
     <string name="notif_channel_service">Insel-Dienst</string>
     <string name="notif_service_title">Andronomic Island ist aktiv</string>

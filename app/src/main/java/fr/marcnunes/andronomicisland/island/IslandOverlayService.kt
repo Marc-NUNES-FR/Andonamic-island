@@ -229,6 +229,12 @@ class IslandOverlayService : Service() {
                 )
                 lastNotificationAt = SystemClock.elapsedRealtime()
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+                scheduleTestReset(TEST_DISPLAY_MS) {
+                    if (lastNotification?.key?.startsWith("test-") == true) {
+                        lastNotification = null
+                        lastNotificationAt = 0L
+                    }
+                }
             }
             IslandEvent.TestMusic -> {
                 music = IslandContent.Music(
@@ -237,7 +243,9 @@ class IslandOverlayService : Service() {
                     artist = randomFrom(R.array.test_music_artists),
                     art = null
                 )
-                scheduleTestReset(10_000L) { music = null }
+                scheduleTestReset(TEST_DISPLAY_MS) {
+                    if (music?.pkg == packageName) music = null
+                }
             }
             IslandEvent.TestTimer -> {
                 TimerRepository.start(30_000L)
@@ -247,7 +255,7 @@ class IslandOverlayService : Service() {
                     percent = Random.nextInt(60, 101),
                     charging = true
                 )
-                scheduleTestReset(NOTIFICATION_DISPLAY_MS) { battery = null }
+                scheduleTestReset(TEST_DISPLAY_MS) { battery = null }
             }
         }
         recompute()
@@ -434,6 +442,7 @@ class IslandOverlayService : Service() {
         private const val ACTION_STOP = "fr.marcnunes.andronomicisland.action.STOP"
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
         private const val FINISHED_DISPLAY_MS = 10_000L
+        private const val TEST_DISPLAY_MS = 15_000L
         private const val START_DELAY_MS = 10_000L
         const val MIN_VERTICAL_OFFSET_DP = -20
         const val MAX_VERTICAL_OFFSET_DP = 400

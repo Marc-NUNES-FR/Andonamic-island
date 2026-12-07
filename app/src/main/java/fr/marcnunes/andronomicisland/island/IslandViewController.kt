@@ -151,7 +151,7 @@ class IslandViewController(
                     text = content.text,
                     waveVisible = false
                 )
-                setTouchable(false)
+                setTouchable(true)
                 animateSize(
                     targetWidth(content.text, withIcon = true, withWave = false),
                     expandedHeight()

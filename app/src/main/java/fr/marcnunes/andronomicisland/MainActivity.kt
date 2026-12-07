@@ -13,6 +13,7 @@ import android.widget.CompoundButton
 import android.widget.NumberPicker
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
@@ -58,10 +59,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pickerSeconds: NumberPicker
     private lateinit var btnTimerToggle: Button
     private lateinit var btnTimerReset: Button
-    private lateinit var btnTestNotification: Button
-    private lateinit var btnTestMusic: Button
-    private lateinit var btnTestTimer: Button
-    private lateinit var btnTestBattery: Button
+    private lateinit var btnTestIsland: Button
     private lateinit var btnStopService: Button
 
     private var suppressSwitchCallback = false
@@ -133,10 +131,7 @@ class MainActivity : AppCompatActivity() {
         pickerSeconds = findViewById(R.id.picker_seconds)
         btnTimerToggle = findViewById(R.id.btn_timer_toggle)
         btnTimerReset = findViewById(R.id.btn_timer_reset)
-        btnTestNotification = findViewById(R.id.btn_test_notification)
-        btnTestMusic = findViewById(R.id.btn_test_music)
-        btnTestTimer = findViewById(R.id.btn_test_timer)
-        btnTestBattery = findViewById(R.id.btn_test_battery)
+        btnTestIsland = findViewById(R.id.btn_test_island)
         btnStopService = findViewById(R.id.btn_stop_service)
     }
 
@@ -311,27 +306,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupTestUi() {
-        btnTestNotification.setOnClickListener {
-            ensureServiceRunning()
-            IslandBus.post(IslandEvent.TestNotification)
-        }
-        btnTestMusic.setOnClickListener {
-            ensureServiceRunning()
-            IslandBus.post(IslandEvent.TestMusic)
-        }
-        btnTestTimer.setOnClickListener {
-            ensureServiceRunning()
-            IslandBus.post(IslandEvent.TestTimer)
-        }
-        btnTestBattery.setOnClickListener {
-            ensureServiceRunning()
-            IslandBus.post(IslandEvent.TestBattery)
+        btnTestIsland.setOnClickListener {
+            showTestDialog()
         }
         btnStopService.setOnClickListener {
             setServiceSwitchSilently(false)
             settings.overlayEnabled = false
             IslandOverlayService.stop(this)
         }
+    }
+
+    private fun showTestDialog() {
+        val options = resources.getStringArray(R.array.test_options)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.test_choose_title)
+            .setItems(options) { _, which ->
+                ensureServiceRunning()
+                when (which) {
+                    0 -> IslandBus.post(IslandEvent.TestNotification)
+                    1 -> IslandBus.post(IslandEvent.TestMusic)
+                    2 -> IslandBus.post(IslandEvent.TestTimer)
+                    3 -> IslandBus.post(IslandEvent.TestBattery)
+                }
+            }
+            .show()
     }
 
     private fun ensureServiceRunning() {
