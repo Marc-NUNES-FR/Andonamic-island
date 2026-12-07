@@ -40,6 +40,10 @@ class IslandViewController(
     private val density = context.resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val leanMaxPx = 7f * density
+    private val overscanHPx = dp(OVERSCAN_H_DP)
+    private val overscanVPx = dp(OVERSCAN_V_DP)
+    private var targetPillWidthPx: Float = compactWidth()
+    private var targetPillHeightPx: Float = compactHeight()
 
     private val view: View =
         LayoutInflater.from(appContext).inflate(R.layout.view_island, null, false)
@@ -83,8 +87,8 @@ class IslandViewController(
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        width = compactWidth().roundToInt()
-        height = compactHeight().roundToInt()
+        width = (compactWidth() + 2f * overscanHPx).roundToInt()
+        height = (compactHeight() + 2f * overscanVPx).roundToInt()
     }
 
     private var attached = false
@@ -292,8 +296,10 @@ class IslandViewController(
     }
 
     private fun animateSize(targetWidthPx: Float, targetHeightPx: Float) {
-        widthSpring.animateToFinalPosition(targetWidthPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
-        heightSpring.animateToFinalPosition(targetHeightPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
+        targetPillWidthPx = targetWidthPx.coerceAtLeast(MIN_SIZE_PX.toFloat())
+        targetPillHeightPx = targetHeightPx.coerceAtLeast(MIN_SIZE_PX.toFloat())
+        widthSpring.animateToFinalPosition(targetPillWidthPx + 2f * overscanHPx)
+        heightSpring.animateToFinalPosition(targetPillHeightPx + 2f * overscanVPx)
     }
 
     private fun playSettlePop() {
@@ -325,12 +331,14 @@ class IslandViewController(
             glass.setBackdrop(null, 0f, 0f, 1f, 1f)
             return
         }
-        val maxLeft = (screenW - params.width).coerceAtLeast(0f)
-        val maxTop = (screenH - params.height).coerceAtLeast(0f)
-        val left = ((screenW - params.width) / 2f + params.x).coerceIn(0f, maxLeft)
-        val top = params.y.coerceIn(0f, maxTop)
-        val width = params.width.toFloat().coerceAtMost(screenW - left)
-        val height = params.height.toFloat().coerceAtMost(screenH - top)
+        val pillWidth = (params.width - 2 * overscanHPx).coerceAtLeast(MIN_SIZE_PX).toFloat()
+        val pillHeight = (params.height - 2 * overscanVPx).coerceAtLeast(MIN_SIZE_PX).toFloat()
+        val maxLeft = (screenW - pillWidth).coerceAtLeast(0f)
+        val maxTop = (screenH - pillHeight).coerceAtLeast(0f)
+        val left = ((screenW - pillWidth) / 2f + params.x).coerceIn(0f, maxLeft)
+        val top = params.y.toFloat().coerceIn(0f, maxTop)
+        val width = pillWidth.coerceAtMost(screenW - left)
+        val height = pillHeight.coerceAtMost(screenH - top)
         glass.setBackdrop(
             bitmap,
             left / screenW,
@@ -421,8 +429,13 @@ class IslandViewController(
         pill.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         glass.moveGlow(event.x, event.y)
         animateHighlight(255)
-        springView(DynamicAnimation.SCALE_X, PRESS_SCALE_X, 0.7f, SpringForce.STIFFNESS_HIGH)
-        springView(DynamicAnimation.SCALE_Y, PRESS_SCALE_Y, 0.7f, SpringForce.STIFFNESS_HIGH)
+        widthSpring.cancel()
+        heightSpring.cancel()
+        params.width = (targetPillWidthPx * PRESS_SCALE_X + 2f * overscanHPx)
+            .roundToInt().coerceAtLeast(MIN_SIZE_PX)
+        params.height = (targetPillHeightPx * PRESS_SCALE_Y + 2f * overscanVPx)
+            .roundToInt().coerceAtLeast(MIN_SIZE_PX)
+        relayout()
     }
 
     private fun leanWithFinger(event: MotionEvent) {
@@ -443,16 +456,20 @@ class IslandViewController(
 
         val stretch = (smoothedVx / VELOCITY_STRETCH_PX_S).coerceIn(-MAX_STRETCH, MAX_STRETCH)
         val squash = (abs(smoothedVy) / (VELOCITY_STRETCH_PX_S * 1.5f)).coerceIn(0f, MAX_SQUASH)
-        view.scaleX = PRESS_SCALE_X * (1f + stretch)
-        view.scaleY = PRESS_SCALE_Y * (1f - squash)
+        widthSpring.cancel()
+        heightSpring.cancel()
+        params.width = (targetPillWidthPx * PRESS_SCALE_X * (1f + stretch) + 2f * overscanHPx)
+            .roundToInt().coerceAtLeast(MIN_SIZE_PX)
+        params.height = (targetPillHeightPx * PRESS_SCALE_Y * (1f - squash) + 2f * overscanVPx)
+            .roundToInt().coerceAtLeast(MIN_SIZE_PX)
+        relayout()
         glass.moveGlow(event.x, event.y)
     }
 
     private fun releaseFeedback() {
         glass.fadeGlow()
         animateHighlight(0)
-        springView(DynamicAnimation.SCALE_X, 1f, 0.5f)
-        springView(DynamicAnimation.SCALE_Y, 1f, 0.5f)
+        animateSize(targetPillWidthPx, targetPillHeightPx)
         springView(DynamicAnimation.TRANSLATION_X, 0f, 0.55f, SpringForce.STIFFNESS_HIGH)
         springView(DynamicAnimation.TRANSLATION_Y, 0f, 0.55f, SpringForce.STIFFNESS_HIGH)
     }
@@ -516,6 +533,8 @@ class IslandViewController(
         const val PRESS_SCALE_Y = 1.03f
         const val LEAN_FACTOR = 0.12f
         const val VELOCITY_STRETCH_PX_S = 1200f
+        const val OVERSCAN_H_DP = 8
+        const val OVERSCAN_V_DP = 4
         const val MAX_STRETCH = 0.16f
         const val MAX_SQUASH = 0.08f
     }
