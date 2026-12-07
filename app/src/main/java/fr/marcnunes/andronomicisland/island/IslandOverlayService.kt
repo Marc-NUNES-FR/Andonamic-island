@@ -265,7 +265,7 @@ class IslandOverlayService : Service() {
                     key = "test-${System.currentTimeMillis()}"
                 )
                 lastNotificationAt = SystemClock.elapsedRealtime()
-                scheduleTimeout(NO********ION_DISPLAY_MS)
+                scheduleTimeout(NOTIFICATION_DISPLAY_MS)
             }
             1 -> {
                 music = IslandContent.Music(
@@ -284,7 +284,7 @@ class IslandOverlayService : Service() {
                     percent = Random.nextInt(60, 101),
                     charging = true
                 )
-                scheduleTestReset(NO********ION_DISPLAY_MS) { battery = null }
+                scheduleTestReset(NOTIFICATION_DISPLAY_MS) { battery = null }
             }
             else -> {
                 popActive = true
