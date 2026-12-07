@@ -14,25 +14,6 @@ service with spring animations.
 | Target SDK | 34 (Android 14) |
 | CI | GitHub Actions builds a debug APK on every push |
 
-
-| Minuteur | Live Activity `Text(timerInterval:)` auto-actualisée (0 budget de mise à jour) |
-| Lecture en cours | Titre, artiste et pochette via `MPMediaPickerController` (bibliothèque locale) |
-| Batterie | Niveau temps réel via les notifications système |
-| Horloge | `Text(.time)` auto-actualisée |
-| Notifications des autres apps | ❌ Impossible sur iOS — remplacé par un module « Texte personnalisé » |
-
-Bonus iOS : sélecteur de thème (6 couleurs, accent « Verre » par défaut), UI
-étendue avec boutons d'action (arrêt natif iOS 17+ via `LiveActivityIntent`,
-look « verre liquide » `ultraThinMaterial`), liens profonds `andronic://`.
-
-**Build :** ouvrez `apple/AndronomicIsland.xcodeproj` (Xcode 15.2+), schéma
-*AndronomicIsland*. Le workflow **Build iOS (Andronomic Island)** publie un
-`.app` simulateur et une `.ipa` non signée à chaque push sur `apple/**`.
-
-**Limites vs Android :** pas d'overlay système, pas de lecture des notifications
-des autres apps, pas de redémarrage automatique au boot — imposés par le
-sandbox iOS.
-
 ---
 
 ## ✨ Features
