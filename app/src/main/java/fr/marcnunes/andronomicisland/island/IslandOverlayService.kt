@@ -326,6 +326,17 @@ class IslandOverlayService : Service() {
     }
 
     private fun handleClick(content: IslandContent) {
+        if (content is IslandContent.Pop) {
+            popIndex++
+            showPop()
+            return
+        }
+        if (settings.popIslandEnabled) {
+            popActive = true
+            popIndex = 0
+            showPop()
+            return
+        }
         openLinkedApp(content)
     }
 

@@ -16,6 +16,8 @@
     <string name="setting_overlay_enabled">Insel aktivieren</string>
     <string name="setting_always_visible">Kompakte Pille immer anzeigen</string>
     <string name="setting_offset">Vertikale Position</string>
+    <string name="setting_offset_horizontal">Horizontale Position</string>
+    <string name="value_px">%d px</string>
     <string name="value_dp">%d dp</string>
     <string name="setting_size">Pillengröße</string>
     <string name="value_percent">%d %%</string>
@@ -32,9 +34,11 @@
     <string name="timer_resume">Fortsetzen</string>
     <string name="timer_reset">Zurücksetzen</string>
     <string name="timer_finished">Fertig!</string>
-    <string name="test_pill">Insel testen</string>
-    <string name="test_notification_title">Hallo von der Insel</string>
-    <string name="test_notification_text">Tippe mich: Das ist eine Test-Pille.</string>
+    <string name="test_notification">Bang: Benachrichtigung 📩</string>
+    <string name="test_music">Bang: Musik 🎵</string>
+    <string name="test_timer">Bang: Timer ⏱️ (30 s)</string>
+    <string name="test_battery">Bang: Laden 🔋</string>
+    <string name="test_pop">Bang: Pop 💥</string>
     <string name="stop_service">Insel stoppen</string>
     <string name="notif_channel_service">Insel-Dienst</string>
     <string name="notif_service_title">Andronomic Island ist aktiv</string>

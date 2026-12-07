@@ -43,6 +43,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchPopIsland: SwitchMaterial
     private lateinit var seekOffset: SeekBar
     private lateinit var textOffsetValue: TextView
+    private lateinit var seekHorizontal: SeekBar
+    private lateinit var textHorizontalValue: TextView
     private lateinit var seekSize: SeekBar
     private lateinit var textSizeValue: TextView
     private lateinit var switchModuleNotifications: SwitchMaterial
@@ -118,6 +120,8 @@ class MainActivity : AppCompatActivity() {
         switchPopIsland = findViewById(R.id.switch_pop_island)
         seekOffset = findViewById(R.id.seek_offset)
         textOffsetValue = findViewById(R.id.text_offset_value)
+        seekHorizontal = findViewById(R.id.seek_horizontal)
+        textHorizontalValue = findViewById(R.id.text_horizontal_value)
         seekSize = findViewById(R.id.seek_size)
         textSizeValue = findViewById(R.id.text_size_value)
         switchModuleNotifications = findViewById(R.id.switch_module_notifications)
@@ -207,6 +211,20 @@ class MainActivity : AppCompatActivity() {
                 val offset = value - 20
                 settings.verticalOffsetDp = offset
                 textOffsetValue.text = getString(R.string.value_dp, offset)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+
+        seekHorizontal.max = 600
+        seekHorizontal.progress = (settings.horizontalOffsetPx + 300).coerceIn(0, 600)
+        textHorizontalValue.text = getString(R.string.value_px, settings.horizontalOffsetPx)
+        seekHorizontal.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                val offset = value - 300
+                settings.horizontalOffsetPx = offset
+                textHorizontalValue.text = getString(R.string.value_px, offset)
             }
 
             override fun onStartTrackingTouch(bar: SeekBar?) = Unit

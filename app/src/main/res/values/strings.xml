@@ -16,6 +16,8 @@
     <string name="setting_overlay_enabled">Enable the island</string>
     <string name="setting_always_visible">Always show the compact pill</string>
     <string name="setting_offset">Vertical position</string>
+    <string name="setting_offset_horizontal">Horizontal position</string>
+    <string name="value_px">%d px</string>
     <string name="value_dp">%d dp</string>
     <string name="setting_size">Pill size</string>
     <string name="value_percent">%d %%</string>

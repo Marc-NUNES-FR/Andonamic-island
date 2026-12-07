@@ -16,6 +16,8 @@
     <string name="setting_overlay_enabled">Activar la isla</string>
     <string name="setting_always_visible">Mostrar siempre la píldora compacta</string>
     <string name="setting_offset">Posición vertical</string>
+    <string name="setting_offset_horizontal">Posición horizontal</string>
+    <string name="value_px">%d px</string>
     <string name="value_dp">%d dp</string>
     <string name="setting_size">Tamaño de la píldora</string>
     <string name="value_percent">%d %%</string>
@@ -32,9 +34,11 @@
     <string name="timer_resume">Reanudar</string>
     <string name="timer_reset">Reiniciar</string>
     <string name="timer_finished">¡Listo!</string>
-    <string name="test_pill">Probar la isla</string>
-    <string name="test_notification_title">Hola desde la isla</string>
-    <string name="test_notification_text">Tócame: es una píldora de prueba.</string>
+    <string name="test_notification">Bang: notificación 📩</string>
+    <string name="test_music">Bang: música 🎵</string>
+    <string name="test_timer">Bang: temporizador ⏱️ (30 s)</string>
+    <string name="test_battery">Bang: cargando 🔋</string>
+    <string name="test_pop">Bang: pop 💥</string>
     <string name="stop_service">Detener la isla</string>
     <string name="notif_channel_service">Servicio de la isla</string>
     <string name="notif_service_title">Andronomic Island está activa</string>
