@@ -15,6 +15,24 @@ android {
         versionName = "1.0.0"
     }
 
+    val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_PATH")
+    val keystorePassword: String? = System.getenv("SIGNING_KEYSTORE_PASSWORD")
+    val signingKeyAlias: String? = System.getenv("SIGNING_KEY_ALIAS")
+    val signingKeyPassword: String? = System.getenv("SIGNING_KEY_PASSWORD")
+    val hasSigningConfig = keystorePath != null && keystorePassword != null &&
+        signingKeyAlias != null && signingKeyPassword != null
+
+    signingConfigs {
+        if (hasSigningConfig) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -22,6 +40,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

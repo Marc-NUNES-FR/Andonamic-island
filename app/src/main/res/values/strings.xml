@@ -24,6 +24,7 @@
     <string name="module_music">Now playing</string>
     <string name="module_timer">Timer</string>
     <string name="module_battery">Battery</string>
+    <string name="module_clock">Clock (live seconds)</string>
     <string name="timer_title">Timer</string>
     <string name="minutes">Minutes</string>
     <string name="seconds">Seconds</string>
@@ -32,7 +33,7 @@
     <string name="timer_resume">Resume</string>
     <string name="timer_reset">Reset</string>
     <string name="timer_finished">Done!</string>
-    <string name="test_pill">Test the island</string>
+    <string name="test_pill">Bang! (test pop)</string>
     <string name="test_notification_title">Hello from the island</string>
     <string name="test_notification_text">Tap me: this is a test pill.</string>
     <string name="stop_service">Stop the island</string>
@@ -41,7 +42,7 @@
     <string name="notif_service_text">The island keeps running in the background.</string>
     <string name="action_stop">Stop</string>
 
-    <string name="setting_pop_island">Pop Island (tap the pill to play)</string>
+    <string name="setting_pop_island">Pop Island (test mode, use the Bang button)</string>
     <string name="pop_text">POP!</string>
     <string-array name="pop_greetings">
         <item>Hey! 👋</item>

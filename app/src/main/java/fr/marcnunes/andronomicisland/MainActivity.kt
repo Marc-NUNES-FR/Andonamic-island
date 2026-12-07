@@ -22,7 +22,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.switchmaterial.SwitchMaterial
 import fr.marcnunes.andronomicisland.island.IslandBus
-import fr.marcnunes.andronomicisland.island.IslandContent
 import fr.marcnunes.andronomicisland.island.IslandEvent
 import fr.marcnunes.andronomicisland.island.IslandOverlayService
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
@@ -50,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchModuleMusic: SwitchMaterial
     private lateinit var switchModuleTimer: SwitchMaterial
     private lateinit var switchModuleBattery: SwitchMaterial
+    private lateinit var switchModuleClock: SwitchMaterial
     private lateinit var pickerMinutes: NumberPicker
     private lateinit var pickerSeconds: NumberPicker
     private lateinit var btnTimerToggle: Button
@@ -117,6 +117,7 @@ class MainActivity : AppCompatActivity() {
         switchModuleMusic = findViewById(R.id.switch_module_music)
         switchModuleTimer = findViewById(R.id.switch_module_timer)
         switchModuleBattery = findViewById(R.id.switch_module_battery)
+        switchModuleClock = findViewById(R.id.switch_module_clock)
         pickerMinutes = findViewById(R.id.picker_minutes)
         pickerSeconds = findViewById(R.id.picker_seconds)
         btnTimerToggle = findViewById(R.id.btn_timer_toggle)
@@ -229,6 +230,10 @@ class MainActivity : AppCompatActivity() {
         switchModuleBattery.setOnCheckedChangeListener { _, checked ->
             settings.moduleBattery = checked
         }
+        switchModuleClock.isChecked = settings.moduleClock
+        switchModuleClock.setOnCheckedChangeListener { _, checked ->
+            settings.moduleClock = checked
+        }
     }
 
     private fun setupTimerUi() {
@@ -263,18 +268,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupTestUi() {
         btnTestPill.setOnClickListener {
             ensureServiceRunning()
-            IslandBus.post(
-                IslandEvent.NotificationPosted(
-                    IslandContent.Notification(
-                        pkg = packageName,
-                        appLabel = getString(R.string.app_name),
-                        title = getString(R.string.test_notification_title),
-                        text = getString(R.string.test_notification_text),
-                        icon = null,
-                        key = "test-${System.currentTimeMillis()}"
-                    )
-                )
-            )
+            IslandBus.post(IslandEvent.TestPop)
         }
         btnStopService.setOnClickListener {
             setServiceSwitchSilently(false)

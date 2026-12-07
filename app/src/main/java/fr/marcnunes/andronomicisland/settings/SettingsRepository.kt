@@ -77,6 +77,13 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
+    var moduleClock: Boolean
+        get() = prefs.getBoolean(KEY_MODULE_CLOCK, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_MODULE_CLOCK, value).apply()
+            touch()
+        }
+
     var popIslandEnabled: Boolean
         get() = prefs.getBoolean(KEY_POP_ISLAND, true)
         set(value) {
@@ -102,6 +109,7 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MODULE_MUSIC = "module_music"
         private const val KEY_MODULE_TIMER = "module_timer"
         private const val KEY_MODULE_BATTERY = "module_battery"
+        private const val KEY_MODULE_CLOCK = "module_clock"
         private const val KEY_AUTO_START = "auto_start"
         private const val KEY_POP_ISLAND = "pop_island"
         private const val DEFAULT_VERTICAL_OFFSET_DP = 6

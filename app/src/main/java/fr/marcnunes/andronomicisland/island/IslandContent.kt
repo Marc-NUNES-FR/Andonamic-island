@@ -37,6 +37,8 @@ sealed interface IslandContent {
         val charging: Boolean
     ) : IslandContent
 
+    data class Clock(val text: String) : IslandContent
+
     data class Pop(
         val text: String,
         val iconRes: Int? = null
@@ -48,6 +50,7 @@ sealed interface IslandEvent {
     data class MusicChanged(val content: IslandContent.Music?) : IslandEvent
     data class Charging(val percent: Int) : IslandEvent
     data object Unplugged : IslandEvent
+    data object TestPop : IslandEvent
 }
 
 object IslandBus {

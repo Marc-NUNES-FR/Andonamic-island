@@ -148,8 +148,21 @@ class IslandViewController(
             IslandContent.Idle -> {
                 view.visibility = View.VISIBLE
                 bindRow(iconDrawable = null, text = null, waveVisible = false)
-                setTouchable(settings.popIslandEnabled)
+                setTouchable(false)
                 animateSize(compactWidth(), compactHeight())
+            }
+            is IslandContent.Clock -> {
+                view.visibility = View.VISIBLE
+                bindRow(
+                    iconDrawable = drawable(R.drawable.ic_clock),
+                    text = content.text,
+                    waveVisible = false
+                )
+                setTouchable(false)
+                animateSize(
+                    targetWidth(content.text, withIcon = true, withWave = false),
+                    expandedHeight()
+                )
             }
             is IslandContent.Notification -> {
                 view.visibility = View.VISIBLE
@@ -244,6 +257,7 @@ class IslandViewController(
         is IslandContent.Music -> "music:${content.title}:${content.artist}"
         is IslandContent.Countdown -> "countdown"
         is IslandContent.Battery -> "battery:${content.percent}"
+        is IslandContent.Clock -> "clock"
         is IslandContent.Pop -> "pop:${content.text}:${content.iconRes}"
     }
 

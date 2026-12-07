@@ -26,7 +26,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 class IslandOverlayService : Service() {
@@ -47,6 +51,8 @@ class IslandOverlayService : Service() {
     private var popIndex = 0
     private var lastPop: IslandContent.Pop? = null
     private var popTimeoutJob: Job? = null
+    private var clockJob: Job? = null
+    private var controllerReady = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -79,8 +85,15 @@ class IslandOverlayService : Service() {
         serviceScope.launch {
             settings.changes.collect {
                 controller?.applySettings()
+                syncClockTicker()
                 recompute()
             }
+        }
+        syncClockTicker()
+        serviceScope.launch {
+            delay(START_DELAY_MS)
+            controllerReady = true
+            recompute()
         }
         recompute()
     }
@@ -96,10 +109,29 @@ class IslandOverlayService : Service() {
     override fun onDestroy() {
         mediaWatcher?.stop()
         batteryWatcher?.stop()
+        clockJob?.cancel()
+        clockJob = null
         controller?.detach()
         serviceScope.cancel()
         super.onDestroy()
     }
+
+    private fun syncClockTicker() {
+        if (settings.moduleClock && clockJob == null) {
+            clockJob = serviceScope.launch {
+                while (isActive) {
+                    delay(1_000L)
+                    if (settings.moduleClock) recompute()
+                }
+            }
+        } else if (!settings.moduleClock && clockJob != null) {
+            clockJob?.cancel()
+            clockJob = null
+        }
+    }
+
+    private fun clockText(): String =
+        SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 
     private fun onEvent(event: IslandEvent) {
         when (event) {
@@ -118,6 +150,12 @@ class IslandOverlayService : Service() {
             }
             IslandEvent.Unplugged -> {
                 battery = null
+            }
+            IslandEvent.TestPop -> {
+                if (!settings.popIslandEnabled) return
+                popActive = true
+                showPop()
+                popIndex++
             }
         }
         recompute()
@@ -139,6 +177,7 @@ class IslandOverlayService : Service() {
     }
 
     private fun recompute() {
+        if (!controllerReady) return
         val now = SystemClock.elapsedRealtime()
         val timerState = TimerRepository.state.value
         val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
@@ -152,6 +191,7 @@ class IslandOverlayService : Service() {
             lastNotification != null && now - lastNotificationAt < NOTIFICATION_DISPLAY_MS ->
                 lastNotification!!
             battery != null && settings.moduleBattery -> battery!!
+            settings.moduleClock -> IslandContent.Clock(clockText())
             settings.alwaysShowPill -> IslandContent.Idle
             else -> IslandContent.Hidden
         }
@@ -167,17 +207,7 @@ class IslandOverlayService : Service() {
     }
 
     private fun handleClick(content: IslandContent) {
-        if (content !is IslandContent.Pop) {
-            if (!settings.popIslandEnabled) {
-                openLinkedApp(content)
-                return
-            }
-            popActive = true
-            popIndex = 0
-        } else {
-            popIndex++
-        }
-        showPop()
+        openLinkedApp(content)
     }
 
     private fun openLinkedApp(content: IslandContent) {
@@ -256,6 +286,7 @@ class IslandOverlayService : Service() {
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
         private const val FINISHED_DISPLAY_MS = 10_000L
         private const val POP_TIMEOUT_MS = 8_000L
+        private const val START_DELAY_MS = 10_000L
         const val MIN_VERTICAL_OFFSET_DP = -20
         const val MAX_VERTICAL_OFFSET_DP = 400
 
