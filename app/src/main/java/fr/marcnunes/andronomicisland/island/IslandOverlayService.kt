@@ -44,6 +44,10 @@ class IslandOverlayService : Service() {
     private var batteryAt = 0L
     private var timeoutJob: Job? = null
     private var finishedResetJob: Job? = null
+    private var popActive = false
+    private var popIndex = 0
+    private var lastPop: IslandContent.Pop? = null
+    private var popTimeoutJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -143,6 +147,7 @@ class IslandOverlayService : Service() {
         val timerState = TimerRepository.state.value
         val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
         val content: IslandContent = when {
+            popActive && lastPop != null -> lastPop!!
             timerActive -> IslandContent.Countdown(
                 remainingMs = TimerRepository.remainingMs.value,
                 finished = timerState is TimerRepository.State.Finished
@@ -166,6 +171,20 @@ class IslandOverlayService : Service() {
     }
 
     private fun handleClick(content: IslandContent) {
+        if (content !is IslandContent.Pop) {
+            if (!settings.popIslandEnabled) {
+                openLinkedApp(content)
+                return
+            }
+            popActive = true
+            popIndex = 0
+        } else {
+            popIndex++
+        }
+        showPop()
+    }
+
+    private fun openLinkedApp(content: IslandContent) {
         val pkg = when (content) {
             is IslandContent.Notification -> content.pkg
             is IslandContent.Music -> content.pkg
@@ -176,11 +195,22 @@ class IslandOverlayService : Service() {
         startActivity(launch)
     }
 
+    private fun showPop() {
+        lastPop = PopIslandCatalog.content(this, popIndex)
+        popTimeoutJob?.cancel()
+        popTimeoutJob = serviceScope.launch {
+            delay(POP_TIMEOUT_MS)
+            popActive = false
+            recompute()
+        }
+        recompute()
+    }
+
     private fun savePosition(xPx: Int, yPx: Int) {
         settings.horizontalOffsetPx = xPx
         settings.verticalOffsetDp = (yPx / resources.displayMetrics.density)
             .roundToInt()
-            .coerceIn(0, 300)
+            .coerceIn(MIN_VERTICAL_OFFSET_DP, MAX_VERTICAL_OFFSET_DP)
     }
 
     private fun startForegroundCompat() {
@@ -230,6 +260,9 @@ class IslandOverlayService : Service() {
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
         private const val BATTERY_DISPLAY_MS = 4_000L
         private const val FINISHED_DISPLAY_MS = 10_000L
+        private const val POP_TIMEOUT_MS = 8_000L
+        const val MIN_VERTICAL_OFFSET_DP = -20
+        const val MAX_VERTICAL_OFFSET_DP = 400
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(

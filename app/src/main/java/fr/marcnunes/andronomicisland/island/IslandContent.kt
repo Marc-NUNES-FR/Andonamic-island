@@ -36,6 +36,11 @@ sealed interface IslandContent {
         val percent: Int,
         val charging: Boolean
     ) : IslandContent
+
+    data class Pop(
+        val text: String,
+        val iconRes: Int? = null
+    ) : IslandContent
 }
 
 sealed interface IslandEvent {

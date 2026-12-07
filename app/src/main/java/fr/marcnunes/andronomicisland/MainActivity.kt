@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnNotifications: Button
     private lateinit var switchService: SwitchMaterial
     private lateinit var switchAlways: SwitchMaterial
+    private lateinit var switchPopIsland: SwitchMaterial
     private lateinit var seekOffset: SeekBar
     private lateinit var textOffsetValue: TextView
     private lateinit var seekSize: SeekBar
@@ -107,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         btnNotifications = findViewById(R.id.btn_notifications_permission)
         switchService = findViewById(R.id.switch_service)
         switchAlways = findViewById(R.id.switch_always_visible)
+        switchPopIsland = findViewById(R.id.switch_pop_island)
         seekOffset = findViewById(R.id.seek_offset)
         textOffsetValue = findViewById(R.id.text_offset_value)
         seekSize = findViewById(R.id.seek_size)
@@ -177,13 +179,19 @@ class MainActivity : AppCompatActivity() {
             settings.alwaysShowPill = checked
         }
 
-        seekOffset.max = 120
-        seekOffset.progress = settings.verticalOffsetDp.coerceIn(0, 120)
+        switchPopIsland.isChecked = settings.popIslandEnabled
+        switchPopIsland.setOnCheckedChangeListener { _, checked ->
+            settings.popIslandEnabled = checked
+        }
+
+        seekOffset.max = 420
+        seekOffset.progress = (settings.verticalOffsetDp + 20).coerceIn(0, 420)
         textOffsetValue.text = getString(R.string.value_dp, settings.verticalOffsetDp)
         seekOffset.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                settings.verticalOffsetDp = value
-                textOffsetValue.text = getString(R.string.value_dp, value)
+                val offset = value - 20
+                settings.verticalOffsetDp = offset
+                textOffsetValue.text = getString(R.string.value_dp, offset)
             }
 
             override fun onStartTrackingTouch(bar: SeekBar?) = Unit

@@ -1,6 +1,7 @@
 package fr.marcnunes.andronomicisland.island
 
 import android.annotation.SuppressLint
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
@@ -15,6 +16,7 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
@@ -23,6 +25,7 @@ import fr.marcnunes.andronomicisland.settings.SettingsRepository
 import fr.marcnunes.andronomicisland.view.WaveView
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 class IslandViewController(
     context: Context,
@@ -36,7 +39,8 @@ class IslandViewController(
     private val density = context.resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
-    private val view: View = LayoutInflater.from(appContext).inflate(R.layout.view_island, null, false)
+    private val view: View =
+        LayoutInflater.from(appContext).inflate(R.layout.view_island, null, false)
     private val pill: LinearLayout = view.findViewById(R.id.island_pill)
     private val icon: ImageView = view.findViewById(R.id.island_icon)
     private val title: TextView = view.findViewById(R.id.island_title)
@@ -48,6 +52,9 @@ class IslandViewController(
     private var startWindowY = 0
     private var dragging = false
     private var downAt = 0L
+
+    private var lastKey = ""
+    private var rotationAnimator: ObjectAnimator? = null
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -128,7 +135,10 @@ class IslandViewController(
         ensureAttached()
         if (!attached) return
         val typeChanged = content::class != current::class
+        val key = contentKey(content)
+        val keyChanged = key != lastKey
         current = content
+        lastKey = key
         when (content) {
             IslandContent.Hidden -> {
                 wave.stop()
@@ -138,7 +148,7 @@ class IslandViewController(
             IslandContent.Idle -> {
                 view.visibility = View.VISIBLE
                 bindRow(iconDrawable = null, text = null, waveVisible = false)
-                setTouchable(false)
+                setTouchable(settings.popIslandEnabled)
                 animateSize(compactWidth(), compactHeight())
             }
             is IslandContent.Notification -> {
@@ -205,8 +215,36 @@ class IslandViewController(
                     expandedHeight()
                 )
             }
+            is IslandContent.Pop -> {
+                view.visibility = View.VISIBLE
+                bindRow(
+                    iconDrawable = content.iconRes?.let { drawable(it) },
+                    text = content.text,
+                    waveVisible = false
+                )
+                setTouchable(true)
+                animateSize(
+                    targetWidth(content.text, withIcon = content.iconRes != null, withWave = false),
+                    expandedHeight()
+                )
+                playPopAnimation()
+            }
         }
-        if (typeChanged) fadeIn(icon, title, wave)
+        when {
+            typeChanged -> fadeIn(icon, title, wave)
+            keyChanged && content !is IslandContent.Countdown &&
+                content !is IslandContent.Pop -> playJelly()
+        }
+    }
+
+    private fun contentKey(content: IslandContent): String = when (content) {
+        IslandContent.Hidden -> "hidden"
+        IslandContent.Idle -> "idle"
+        is IslandContent.Notification -> "notif:${content.key}"
+        is IslandContent.Music -> "music:${content.title}:${content.artist}"
+        is IslandContent.Countdown -> "countdown"
+        is IslandContent.Battery -> "battery:${content.percent}"
+        is IslandContent.Pop -> "pop:${content.text}:${content.iconRes}"
     }
 
     private fun bindRow(iconDrawable: Drawable?, text: String?, waveVisible: Boolean) {
@@ -245,6 +283,84 @@ class IslandViewController(
     private fun animateSize(targetWidthPx: Float, targetHeightPx: Float) {
         widthSpring.animateToFinalPosition(targetWidthPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
         heightSpring.animateToFinalPosition(targetHeightPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
+    }
+
+    private fun playPopAnimation() {
+        when (Random.nextInt(5)) {
+            0 -> popScaleBounce()
+            1 -> popWiggle()
+            2 -> popSpin()
+            3 -> popHeartbeat()
+            else -> popShake()
+        }
+    }
+
+    private fun popScaleBounce() {
+        view.scaleX = 0.55f
+        view.scaleY = 0.55f
+        springView(DynamicAnimation.SCALE_X, 1f, 0.32f)
+        springView(DynamicAnimation.SCALE_Y, 1f, 0.32f)
+    }
+
+    private fun popWiggle() {
+        rotationAnimator?.cancel()
+        view.rotation = if (Random.nextBoolean()) 10f else -10f
+        SpringAnimation(view, DynamicAnimation.ROTATION, 0f).apply {
+            spring = SpringForce(0f)
+                .setDampingRatio(0.22f)
+                .setStiffness(SpringForce.STIFFNESS_MEDIUM)
+            start()
+        }
+    }
+
+    private fun popSpin() {
+        rotationAnimator?.cancel()
+        rotationAnimator = ObjectAnimator.ofFloat(view, View.ROTATION, 0f, 360f).apply {
+            duration = 650L
+            start()
+        }
+    }
+
+    private fun popHeartbeat() {
+        ObjectAnimator.ofFloat(view, View.SCALE_X, 1f, 1.25f, 1f, 1.15f, 1f).apply {
+            duration = 550L
+            start()
+        }
+        ObjectAnimator.ofFloat(view, View.SCALE_Y, 1f, 1.25f, 1f, 1.15f, 1f).apply {
+            duration = 550L
+            start()
+        }
+    }
+
+    private fun popShake() {
+        ObjectAnimator.ofFloat(
+            view,
+            View.TRANSLATION_X,
+            0f, -14f, 14f, -9f, 9f, -4f, 4f, 0f
+        ).apply {
+            duration = 450L
+            start()
+        }
+    }
+
+    private fun playJelly() {
+        view.scaleX = 1.18f
+        view.scaleY = 0.86f
+        springView(DynamicAnimation.SCALE_X, 1f, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
+        springView(DynamicAnimation.SCALE_Y, 1f, 0.4f)
+    }
+
+    private fun springView(
+        property: DynamicAnimation.ViewProperty,
+        finalValue: Float,
+        dampingRatio: Float
+    ) {
+        SpringAnimation(view, property, finalValue).apply {
+            spring = SpringForce(finalValue)
+                .setDampingRatio(dampingRatio)
+                .setStiffness(SpringForce.STIFFNESS_MEDIUM)
+            start()
+        }
     }
 
     private fun setTouchable(touchable: Boolean) {
@@ -286,7 +402,7 @@ class IslandViewController(
                     if (dragging) {
                         params.x = startWindowX + (event.rawX - downX).roundToInt()
                         params.y =
-                            (startWindowY + (event.rawY - downY).roundToInt()).coerceAtLeast(0)
+                            (startWindowY + (event.rawY - downY).roundToInt()).coerceAtLeast(-40)
                         relayout()
                     }
                     true

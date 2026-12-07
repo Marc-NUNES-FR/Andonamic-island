@@ -40,4 +40,31 @@
     <string name="notif_service_title">Andronomic Island está activa</string>
     <string name="notif_service_text">La isla sigue funcionando en segundo plano.</string>
     <string name="action_stop">Detener</string>
+
+    <string name="setting_pop_island">Pop Island (toca la píldora para jugar)</string>
+    <string name="pop_text">¡POP!</string>
+    <string-array name="pop_greetings">
+        <item>¡Hola! 👋</item>
+        <item>¡Ey!</item>
+        <item>¿Qué pasa? 😎</item>
+        <item>Toca toca!</item>
+        <item>Hola desde la isla 🏝️</item>
+    </string-array>
+    <string-array name="pop_quotes">
+        <item>Bebe agua 💧</item>
+        <item>Respira profundo 🌬️</item>
+        <item>¡Revisa tu postura! 🪑</item>
+        <item>¡Lo estás haciendo genial! ✨</item>
+        <item>Mira lejos, descansa la vista 👀</item>
+    </string-array>
+    <string-array name="pop_emojis">
+        <item>🏝️</item>
+        <item>🚀</item>
+        <item>✨</item>
+        <item>🎉</item>
+        <item>🌙</item>
+        <item>☀️</item>
+        <item>🔥</item>
+        <item>🍀</item>
+    </string-array>
 </resources>
