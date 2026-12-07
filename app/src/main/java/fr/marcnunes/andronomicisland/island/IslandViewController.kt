@@ -3,6 +3,7 @@ package fr.marcnunes.andronomicisland.island
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -23,6 +24,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
+import fr.marcnunes.andronomicisland.view.LiquidGlassView
 import fr.marcnunes.andronomicisland.view.WaveView
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -45,6 +47,7 @@ class IslandViewController(
     private val icon: ImageView = view.findViewById(R.id.island_icon)
     private val title: TextView = view.findViewById(R.id.island_title)
     private val wave: WaveView = view.findViewById(R.id.island_wave)
+    private val glass: LiquidGlassView = view.findViewById(R.id.island_glass)
 
     init {
         pill.foreground = drawable(R.drawable.bg_island_highlight)
@@ -314,6 +317,29 @@ class IslandViewController(
         }
     }
 
+    fun setWallpaperBackdrop(bitmap: Bitmap?) {
+        val metrics = appContext.resources.displayMetrics
+        val screenW = metrics.widthPixels.toFloat()
+        val screenH = metrics.heightPixels.toFloat()
+        if (bitmap == null || screenW <= 0f || screenH <= 0f) {
+            glass.setBackdrop(null, 0f, 0f, 1f, 1f)
+            return
+        }
+        val maxLeft = (screenW - params.width).coerceAtLeast(0f)
+        val maxTop = (screenH - params.height).coerceAtLeast(0f)
+        val left = ((screenW - params.width) / 2f + params.x).coerceIn(0f, maxLeft)
+        val top = params.y.coerceIn(0f, maxTop)
+        val width = params.width.toFloat().coerceAtMost(screenW - left)
+        val height = params.height.toFloat().coerceAtMost(screenH - top)
+        glass.setBackdrop(
+            bitmap,
+            left / screenW,
+            top / screenH,
+            (width / screenW).coerceIn(0.01f, 1f),
+            (height / screenH).coerceIn(0.01f, 1f)
+        )
+    }
+
     fun setAdaptiveTheme(isDark: Boolean) {
         pill.background = drawable(
             if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
@@ -349,7 +375,7 @@ class IslandViewController(
                     downX = event.rawX
                     downY = event.rawY
                     downAt = SystemClock.elapsedRealtime()
-                    pressFeedback()
+                    pressFeedback(event)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -386,13 +412,14 @@ class IslandViewController(
         }
     }
 
-    private fun pressFeedback() {
+    private fun pressFeedback(event: MotionEvent) {
         smoothedVx = 0f
         smoothedVy = 0f
         lastMoveAt = SystemClock.elapsedRealtime()
         lastMoveX = downX
         lastMoveY = downY
         pill.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        glass.moveGlow(event.x, event.y)
         animateHighlight(255)
         springView(DynamicAnimation.SCALE_X, PRESS_SCALE_X, 0.7f, SpringForce.STIFFNESS_HIGH)
         springView(DynamicAnimation.SCALE_Y, PRESS_SCALE_Y, 0.7f, SpringForce.STIFFNESS_HIGH)
@@ -418,9 +445,11 @@ class IslandViewController(
         val squash = (abs(smoothedVy) / (VELOCITY_STRETCH_PX_S * 1.5f)).coerceIn(0f, MAX_SQUASH)
         view.scaleX = PRESS_SCALE_X * (1f + stretch)
         view.scaleY = PRESS_SCALE_Y * (1f - squash)
+        glass.moveGlow(event.x, event.y)
     }
 
     private fun releaseFeedback() {
+        glass.fadeGlow()
         animateHighlight(0)
         springView(DynamicAnimation.SCALE_X, 1f, 0.5f)
         springView(DynamicAnimation.SCALE_Y, 1f, 0.5f)

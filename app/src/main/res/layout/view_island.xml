@@ -3,6 +3,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <fr.marcnunes.andronomicisland.view.LiquidGlassView
+        android:id="@+id/island_glass"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <LinearLayout
         android:id="@+id/island_pill"
         android:layout_width="match_parent"

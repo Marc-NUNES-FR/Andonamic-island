@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.app.WallpaperManager
+import android.graphics.Bitmap
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -144,11 +145,14 @@ class IslandOverlayService : Service() {
         }
     }
 
+    private var wallpaperBitmap: Bitmap? = null
+
     private fun refreshAdaptiveTheme() {
         serviceScope.launch(Dispatchers.IO) {
             val isDark = sampleWallpaperIsDark()
             withContext(Dispatchers.Main) {
                 controller?.setAdaptiveTheme(isDark)
+                controller?.setWallpaperBackdrop(wallpaperBitmap)
                 miniIsland?.setAdaptiveTheme(isDark)
             }
         }
@@ -158,6 +162,7 @@ class IslandOverlayService : Service() {
         val drawable = WallpaperManager.getInstance(this).drawable
             ?: return true
         val bitmap = drawable.toBitmap(64, 128)
+        wallpaperBitmap = bitmap
         val metrics = resources.displayMetrics
         val density = metrics.density
         val scale = settings.sizeScale
