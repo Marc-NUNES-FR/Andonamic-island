@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -13,6 +14,7 @@ import android.os.SystemClock
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import fr.marcnunes.andronomicisland.MainActivity
 import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.battery.BatteryWatcher
@@ -28,6 +30,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,10 +99,12 @@ class IslandOverlayService : Service() {
                 controller?.applySettings()
                 miniIsland?.applySettings()
                 syncClockTicker()
+                refreshAdaptiveTheme()
                 recompute()
             }
         }
         syncClockTicker()
+        refreshAdaptiveTheme()
         serviceScope.launch {
             delay(START_DELAY_MS)
             controllerReady = true
@@ -142,6 +147,56 @@ class IslandOverlayService : Service() {
             clockJob = null
         }
     }
+
+    private fun refreshAdaptiveTheme() {
+        serviceScope.launch(Dispatchers.IO) {
+            val isDark = sampleWallpaperIsDark()
+            withContext(Dispatchers.Main) {
+                controller?.setAdaptiveTheme(isDark)
+                miniIsland?.setAdaptiveTheme(isDark)
+            }
+        }
+    }
+
+    private fun sampleWallpaperIsDark(): Boolean = runCatching {
+        val drawable = WallpaperManager.getInstance(this).drawable
+            ?: return true
+        val bitmap = drawable.toBitmap(64, 128)
+        val metrics = resources.displayMetrics
+        val density = metrics.density
+        val scale = settings.sizeScale
+        val halfWidthDp = 125f * scale * density
+        val left = (metrics.widthPixels / 2f - halfWidthDp)
+            .coerceIn(0f, metrics.widthPixels.toFloat())
+        val right = (metrics.widthPixels / 2f + halfWidthDp)
+            .coerceIn(0f, metrics.widthPixels.toFloat())
+        val top = (settings.verticalOffsetDp * density).coerceAtLeast(0f)
+            .coerceAtMost(metrics.heightPixels.toFloat())
+        val bottom = (top + 50f * scale * density)
+            .coerceAtMost(metrics.heightPixels.toFloat())
+
+        var total = 0f
+        var count = 0
+        val xStart = (left / metrics.widthPixels * bitmap.width).toInt()
+            .coerceIn(0, bitmap.width - 1)
+        val xEnd = (right / metrics.widthPixels * bitmap.width).toInt()
+            .coerceIn(xStart + 1, bitmap.width)
+        val yStart = (top / metrics.heightPixels * bitmap.height).toInt()
+            .coerceIn(0, bitmap.height - 1)
+        val yEnd = (bottom / metrics.heightPixels * bitmap.height).toInt()
+            .coerceIn(yStart + 1, bitmap.height)
+        for (y in yStart until yEnd) {
+            for (x in xStart until xEnd) {
+                val pixel = bitmap.getPixel(x, y)
+                val r = (pixel shr 16) and 0xFF
+                val g = (pixel shr 8) and 0xFF
+                val b = pixel and 0xFF
+                total += (0.2126f * r + 0.7152f * g + 0.0722f * b) / 255f
+                count++
+            }
+        }
+        if (count == 0) true else total / count < 0.55f
+    }.getOrDefault(true)
 
     private fun clockText(): String =
         SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())

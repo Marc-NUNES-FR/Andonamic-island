@@ -377,6 +377,16 @@ class IslandViewController(
         }
     }
 
+    fun setAdaptiveTheme(isDark: Boolean) {
+        pill.background = drawable(
+            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
+        )
+        val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
+        title.setTextColor(contentColor)
+        icon.setColorFilter(contentColor)
+        wave.setWaveColor(contentColor)
+    }
+
     private fun setTouchable(touchable: Boolean) {
         val desiredFlags = if (touchable) {
             params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -480,6 +490,8 @@ class IslandViewController(
         const val COMPACT_HEIGHT_DP = 30
         const val EXPANDED_HEIGHT_DP = 50
         const val MAX_WIDTH_DP = 250
+        private val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
+        private val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()
         const val ROW_PADDING_DP = 14
         const val ICON_SIZE_DP = 20
         const val WAVE_WIDTH_DP = 22

@@ -74,6 +74,15 @@ class MiniIslandViewController(
         detach()
     }
 
+    fun setAdaptiveTheme(isDark: Boolean) {
+        pill.background = appContext.getDrawable(
+            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
+        )
+        val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
+        title.setTextColor(contentColor)
+        text.setTextColor(contentColor)
+    }
+
     fun applySettings() {
         if (!settings.miniIslandEnabled) {
             hide()
@@ -115,5 +124,7 @@ class MiniIslandViewController(
     private companion object {
         const val MAIN_EXPANDED_HEIGHT_DP = 50
         const val GAP_DP = 10
+        val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
+        val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()
     }
 }

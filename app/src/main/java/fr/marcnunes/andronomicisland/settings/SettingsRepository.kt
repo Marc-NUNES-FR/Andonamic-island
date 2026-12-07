@@ -78,7 +78,7 @@ class SettingsRepository private constructor(context: Context) {
         }
 
     var moduleClock: Boolean
-        get() = prefs.getBoolean(KEY_MODULE_CLOCK, true)
+        get() = prefs.getBoolean(KEY_MODULE_CLOCK, false)
         set(value) {
             prefs.edit().putBoolean(KEY_MODULE_CLOCK, value).apply()
             touch()

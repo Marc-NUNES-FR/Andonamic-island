@@ -40,6 +40,11 @@ class WaveView @JvmOverloads constructor(
         }
     }
 
+    fun setWaveColor(color: Int) {
+        paint.color = color
+        invalidate()
+    }
+
     fun stop() {
         animator?.cancel()
         animator = null
