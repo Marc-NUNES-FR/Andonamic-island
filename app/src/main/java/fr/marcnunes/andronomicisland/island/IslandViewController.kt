@@ -73,6 +73,10 @@ class IslandViewController(
             layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            blurBehindRadius = dp(BLUR_BEHIND_RADIUS_DP)
+        }
         width = compactWidth().roundToInt()
         height = compactHeight().roundToInt()
     }
@@ -471,5 +475,6 @@ class IslandViewController(
         const val WAVE_WIDTH_DP = 22
         const val GAP_DP = 8
         const val TAP_TIMEOUT_MS = 400L
+        const val BLUR_BEHIND_RADIUS_DP = 24
     }
 }

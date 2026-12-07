@@ -43,7 +43,7 @@ class SettingsRepository private constructor(context: Context) {
         }
 
     var alwaysShowPill: Boolean
-        get() = prefs.getBoolean(KEY_ALWAYS_VISIBLE, true)
+        get() = prefs.getBoolean(KEY_ALWAYS_VISIBLE, false)
         set(value) {
             prefs.edit().putBoolean(KEY_ALWAYS_VISIBLE, value).apply()
             touch()

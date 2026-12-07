@@ -12,6 +12,8 @@ import fr.marcnunes.andronomicisland.island.IslandEvent
 class BatteryWatcher(private val context: Context) {
 
     private val appContext = context.applicationContext
+    private var lastPostedPercent = -1
+
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(receiverContext: Context, intent: Intent) {
             when (intent.action) {
@@ -21,10 +23,28 @@ class BatteryWatcher(private val context: Context) {
                     val percent = batteryManager
                         ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
                     if (percent in 1..100) {
+                        lastPostedPercent = percent
                         IslandBus.post(IslandEvent.Charging(percent))
                     }
                 }
-                Intent.ACTION_POWER_DISCONNECTED -> IslandBus.post(IslandEvent.Unplugged)
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+                    if (plugged != 0) {
+                        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                        if (level >= 0 && scale > 0) {
+                            val percent = level * 100 / scale
+                            if (percent in 1..100 && percent != lastPostedPercent) {
+                                lastPostedPercent = percent
+                                IslandBus.post(IslandEvent.Charging(percent))
+                            }
+                        }
+                    }
+                }
+                Intent.ACTION_POWER_DISCONNECTED -> {
+                    lastPostedPercent = -1
+                    IslandBus.post(IslandEvent.Unplugged)
+                }
             }
         }
     }
@@ -36,6 +56,7 @@ class BatteryWatcher(private val context: Context) {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
         }
         ContextCompat.registerReceiver(
             appContext,

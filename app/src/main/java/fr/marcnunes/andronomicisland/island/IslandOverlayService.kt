@@ -41,7 +41,6 @@ class IslandOverlayService : Service() {
     private var lastNotification: IslandContent.Notification? = null
     private var lastNotificationAt = 0L
     private var battery: IslandContent.Battery? = null
-    private var batteryAt = 0L
     private var timeoutJob: Job? = null
     private var finishedResetJob: Job? = null
     private var popActive = false
@@ -116,12 +115,9 @@ class IslandOverlayService : Service() {
             is IslandEvent.Charging -> {
                 if (!settings.moduleBattery) return
                 battery = IslandContent.Battery(percent = event.percent, charging = true)
-                batteryAt = SystemClock.elapsedRealtime()
-                scheduleTimeout(BATTERY_DISPLAY_MS)
             }
             IslandEvent.Unplugged -> {
                 battery = null
-                batteryAt = 0L
             }
         }
         recompute()
@@ -155,7 +151,7 @@ class IslandOverlayService : Service() {
             music != null -> music!!
             lastNotification != null && now - lastNotificationAt < NOTIFICATION_DISPLAY_MS ->
                 lastNotification!!
-            battery != null && now - batteryAt < BATTERY_DISPLAY_MS -> battery!!
+            battery != null && settings.moduleBattery -> battery!!
             settings.alwaysShowPill -> IslandContent.Idle
             else -> IslandContent.Hidden
         }
@@ -258,7 +254,6 @@ class IslandOverlayService : Service() {
         private const val SERVICE_NOTIFICATION_ID = 42
         private const val ACTION_STOP = "fr.marcnunes.andronomicisland.action.STOP"
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
-        private const val BATTERY_DISPLAY_MS = 4_000L
         private const val FINISHED_DISPLAY_MS = 10_000L
         private const val POP_TIMEOUT_MS = 8_000L
         const val MIN_VERTICAL_OFFSET_DP = -20
