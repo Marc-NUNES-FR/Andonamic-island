@@ -261,6 +261,7 @@ class IslandViewController(
     private fun contentKey(content: IslandContent): String = when (content) {
         IslandContent.Hidden -> "hidden"
         IslandContent.Idle -> "idle"
+        IslandContent.Dot -> "dot"
         is IslandContent.Notification -> "notif:${content.key}"
         is IslandContent.Music -> "music:${content.title}:${content.artist}"
         is IslandContent.Countdown -> "countdown"
