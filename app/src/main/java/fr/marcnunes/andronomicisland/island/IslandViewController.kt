@@ -1,5 +1,6 @@
 package fr.marcnunes.andronomicisland.island
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PixelFormat
@@ -45,8 +46,19 @@ class IslandViewController(
     private val title: TextView = view.findViewById(R.id.island_title)
     private val wave: WaveView = view.findViewById(R.id.island_wave)
 
+    init {
+        pill.foreground = drawable(R.drawable.bg_island_highlight)
+        pill.foreground?.alpha = 0
+    }
+
     private var downX = 0f
     private var downY = 0f
+    private var lastMoveAt = 0L
+    private var lastMoveX = 0f
+    private var lastMoveY = 0f
+    private var smoothedVx = 0f
+    private var smoothedVy = 0f
+    private var highlightAnimator: ValueAnimator? = null
     private var downAt = 0L
 
     private var lastKey = ""
@@ -375,23 +387,55 @@ class IslandViewController(
     }
 
     private fun pressFeedback() {
+        smoothedVx = 0f
+        smoothedVy = 0f
+        lastMoveAt = SystemClock.elapsedRealtime()
+        lastMoveX = downX
+        lastMoveY = downY
         pill.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        animateHighlight(255)
         springView(DynamicAnimation.SCALE_X, PRESS_SCALE_X, 0.7f, SpringForce.STIFFNESS_HIGH)
         springView(DynamicAnimation.SCALE_Y, PRESS_SCALE_Y, 0.7f, SpringForce.STIFFNESS_HIGH)
     }
 
     private fun leanWithFinger(event: MotionEvent) {
+        val now = SystemClock.elapsedRealtime()
+        val dt = (now - lastMoveAt).coerceAtLeast(1L)
+        val rawVx = (event.rawX - lastMoveX) / dt * 1000f
+        val rawVy = (event.rawY - lastMoveY) / dt * 1000f
+        lastMoveAt = now
+        lastMoveX = event.rawX
+        lastMoveY = event.rawY
+        smoothedVx = smoothedVx * 0.65f + rawVx * 0.35f
+        smoothedVy = smoothedVy * 0.65f + rawVy * 0.35f
+
         val dx = (event.rawX - downX) * LEAN_FACTOR
         val dy = (event.rawY - downY) * LEAN_FACTOR
         view.translationX = dx.coerceIn(-leanMaxPx, leanMaxPx)
         view.translationY = dy.coerceIn(-leanMaxPx, leanMaxPx)
+
+        val stretch = (smoothedVx / VELOCITY_STRETCH_PX_S).coerceIn(-MAX_STRETCH, MAX_STRETCH)
+        val squash = (abs(smoothedVy) / (VELOCITY_STRETCH_PX_S * 1.5f)).coerceIn(0f, MAX_SQUASH)
+        view.scaleX = PRESS_SCALE_X * (1f + stretch)
+        view.scaleY = PRESS_SCALE_Y * (1f - squash)
     }
 
     private fun releaseFeedback() {
+        animateHighlight(0)
         springView(DynamicAnimation.SCALE_X, 1f, 0.5f)
         springView(DynamicAnimation.SCALE_Y, 1f, 0.5f)
         springView(DynamicAnimation.TRANSLATION_X, 0f, 0.55f, SpringForce.STIFFNESS_HIGH)
         springView(DynamicAnimation.TRANSLATION_Y, 0f, 0.55f, SpringForce.STIFFNESS_HIGH)
+    }
+
+    private fun animateHighlight(target: Int) {
+        val foreground = pill.foreground ?: return
+        highlightAnimator?.cancel()
+        highlightAnimator = ValueAnimator.ofInt(foreground.alpha, target).apply {
+            duration = 180
+            addUpdateListener { foreground.alpha = it.animatedValue as Int }
+            start()
+        }
     }
 
     private fun drawable(resId: Int): Drawable? =
@@ -439,8 +483,11 @@ class IslandViewController(
         const val WAVE_WIDTH_DP = 22
         const val GAP_DP = 8
         const val TAP_TIMEOUT_MS = 400L
-        const val PRESS_SCALE_X = 0.93f
-        const val PRESS_SCALE_Y = 0.98f
+        const val PRESS_SCALE_X = 1.06f
+        const val PRESS_SCALE_Y = 1.03f
         const val LEAN_FACTOR = 0.12f
+        const val VELOCITY_STRETCH_PX_S = 1200f
+        const val MAX_STRETCH = 0.16f
+        const val MAX_SQUASH = 0.08f
     }
 }
