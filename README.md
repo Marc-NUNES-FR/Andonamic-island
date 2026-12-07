@@ -12,7 +12,7 @@ service with spring animations.
 | Language | Kotlin (XML views, no Compose) |
 | Min SDK | 26 (Android 8.0) |
 | Target SDK | 34 (Android 14) |
-| CI | GitHub Actions builds debug + release APKs on every push |
+| CI | GitHub Actions builds a debug APK on every push |
 
 ---
 
@@ -54,9 +54,8 @@ service with spring animations.
 
 ## 🤖 CI
 
-`.github/workflows/android.yml` builds **debug and release APKs on every
-push / PR** and uploads them as workflow artifacts. Pushing a tag `v*` also
-attaches both APKs to a GitHub Release.
+`.github/workflows/android.yml` builds a **debug APK on every push / PR**
+and uploads it as a workflow artifact.
 
 ---
 
