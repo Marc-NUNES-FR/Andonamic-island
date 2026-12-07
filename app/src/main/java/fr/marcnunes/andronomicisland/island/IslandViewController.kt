@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -35,6 +36,7 @@ class IslandViewController(
     private val appContext = context.applicationContext
     private val density = context.resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val leanMaxPx = 7f * density
 
     private val view: View =
         LayoutInflater.from(appContext).inflate(R.layout.view_island, null, false)
@@ -289,12 +291,13 @@ class IslandViewController(
     private fun springView(
         property: DynamicAnimation.ViewProperty,
         finalValue: Float,
-        dampingRatio: Float
+        dampingRatio: Float,
+        stiffness: Float = SpringForce.STIFFNESS_MEDIUM
     ) {
         SpringAnimation(view, property, finalValue).apply {
             spring = SpringForce(finalValue)
                 .setDampingRatio(dampingRatio)
-                .setStiffness(SpringForce.STIFFNESS_MEDIUM)
+                .setStiffness(stiffness)
             start()
         }
     }
@@ -334,10 +337,20 @@ class IslandViewController(
                     downX = event.rawX
                     downY = event.rawY
                     downAt = SystemClock.elapsedRealtime()
+                    pressFeedback()
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    leanWithFinger(event)
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     onGesture(detectGesture(event))
+                    releaseFeedback()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    releaseFeedback()
                     true
                 }
                 else -> false
@@ -359,6 +372,26 @@ class IslandViewController(
             dy < 0f -> IslandGesture.SwipeUp
             else -> IslandGesture.SwipeDown
         }
+    }
+
+    private fun pressFeedback() {
+        pill.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        springView(DynamicAnimation.SCALE_X, PRESS_SCALE_X, 0.7f, SpringForce.STIFFNESS_HIGH)
+        springView(DynamicAnimation.SCALE_Y, PRESS_SCALE_Y, 0.7f, SpringForce.STIFFNESS_HIGH)
+    }
+
+    private fun leanWithFinger(event: MotionEvent) {
+        val dx = (event.rawX - downX) * LEAN_FACTOR
+        val dy = (event.rawY - downY) * LEAN_FACTOR
+        view.translationX = dx.coerceIn(-leanMaxPx, leanMaxPx)
+        view.translationY = dy.coerceIn(-leanMaxPx, leanMaxPx)
+    }
+
+    private fun releaseFeedback() {
+        springView(DynamicAnimation.SCALE_X, 1f, 0.5f)
+        springView(DynamicAnimation.SCALE_Y, 1f, 0.5f)
+        springView(DynamicAnimation.TRANSLATION_X, 0f, 0.55f, SpringForce.STIFFNESS_HIGH)
+        springView(DynamicAnimation.TRANSLATION_Y, 0f, 0.55f, SpringForce.STIFFNESS_HIGH)
     }
 
     private fun drawable(resId: Int): Drawable? =
@@ -406,5 +439,8 @@ class IslandViewController(
         const val WAVE_WIDTH_DP = 22
         const val GAP_DP = 8
         const val TAP_TIMEOUT_MS = 400L
+        const val PRESS_SCALE_X = 0.93f
+        const val PRESS_SCALE_Y = 0.98f
+        const val LEAN_FACTOR = 0.12f
     }
 }
