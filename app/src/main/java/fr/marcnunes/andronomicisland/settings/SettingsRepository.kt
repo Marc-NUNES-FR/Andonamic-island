@@ -91,10 +91,10 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
-    var miniIslandBlurDp: Int
-        get() = prefs.getInt(KEY_MINI_ISLAND_BLUR, DEFAULT_MINI_ISLAND_BLUR_DP)
+    var miniIslandBlur: Float
+        get() = prefs.getFloat(KEY_MINI_ISLAND_BLUR, DEFAULT_MINI_ISLAND_BLUR)
         set(value) {
-            prefs.edit().putInt(KEY_MINI_ISLAND_BLUR, value).apply()
+            prefs.edit().putFloat(KEY_MINI_ISLAND_BLUR, value).apply()
             touch()
         }
 
@@ -125,11 +125,11 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MODULE_BATTERY = "module_battery"
         private const val KEY_MODULE_CLOCK = "module_clock"
         private const val KEY_MINI_ISLAND = "mini_island"
-        private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur_dp"
+        private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
         private const val KEY_AUTO_START = "auto_start"
         private const val KEY_POP_ISLAND = "pop_island"
         private const val DEFAULT_VERTICAL_OFFSET_DP = 6
-        private const val DEFAULT_MINI_ISLAND_BLUR_DP = 8
+        private const val DEFAULT_MINI_ISLAND_BLUR = 3f
 
         @Volatile
         private var instance: SettingsRepository? = null

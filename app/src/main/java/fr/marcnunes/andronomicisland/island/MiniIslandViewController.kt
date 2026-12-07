@@ -106,7 +106,7 @@ class MiniIslandViewController(
     }
 
     private fun applyBlur() {
-        text.blurRadiusPx = dp(settings.miniIslandBlurDp).toFloat()
+        text.blurRadiusPx = settings.miniIslandBlur * density
     }
 
     private fun miniY(): Int {

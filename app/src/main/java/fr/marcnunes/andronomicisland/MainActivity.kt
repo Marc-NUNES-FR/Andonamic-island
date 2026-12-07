@@ -272,18 +272,23 @@ class MainActivity : AppCompatActivity() {
             settings.miniIslandEnabled = checked
         }
 
-        seekMiniBlur.progress = settings.miniIslandBlurDp
-        textMiniBlurValue.text = getString(R.string.value_dp, settings.miniIslandBlurDp)
+        seekMiniBlur.max = 10_000
+        seekMiniBlur.progress = Math.round(settings.miniIslandBlur * 1000f)
+        textMiniBlurValue.text = formatMiniBlur(settings.miniIslandBlur)
         seekMiniBlur.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                settings.miniIslandBlurDp = value
-                textMiniBlurValue.text = getString(R.string.value_dp, value)
+                val blur = value / 1000f
+                settings.miniIslandBlur = blur
+                textMiniBlurValue.text = formatMiniBlur(blur)
             }
 
             override fun onStartTrackingTouch(bar: SeekBar?) = Unit
             override fun onStopTrackingTouch(bar: SeekBar?) = Unit
         })
     }
+
+    private fun formatMiniBlur(value: Float): String =
+        java.util.Locale.US.let { String.format(it, "%.3f dp", value) }
 
     private fun setupTimerUi() {
         pickerMinutes.minValue = 0
