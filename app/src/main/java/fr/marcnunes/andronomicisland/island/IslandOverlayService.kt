@@ -38,6 +38,7 @@ class IslandOverlayService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var settings: SettingsRepository
     private var controller: IslandViewController? = null
+    private var miniIsland: MiniIslandViewController? = null
     private var mediaWatcher: MediaSessionWatcher? = null
     private var batteryWatcher: BatteryWatcher? = null
 
@@ -70,6 +71,12 @@ class IslandOverlayService : Service() {
             onClickContent = ::handleClick,
             onPositionChanged = ::savePosition
         )
+        miniIsland = MiniIslandViewController(
+            context = this,
+            windowManager = windowManager,
+            settings = settings,
+            onClick = ::openCurrentNotificationApp
+        )
 
         mediaWatcher = MediaSessionWatcher(this).also { it.start() }
         batteryWatcher = BatteryWatcher(this).also { it.start() }
@@ -85,6 +92,7 @@ class IslandOverlayService : Service() {
         serviceScope.launch {
             settings.changes.collect {
                 controller?.applySettings()
+                miniIsland?.applySettings()
                 syncClockTicker()
                 recompute()
             }
@@ -111,6 +119,7 @@ class IslandOverlayService : Service() {
         batteryWatcher?.stop()
         clockJob?.cancel()
         clockJob = null
+        miniIsland?.detach()
         controller?.detach()
         serviceScope.cancel()
         super.onDestroy()
@@ -196,6 +205,26 @@ class IslandOverlayService : Service() {
             else -> IslandContent.Hidden
         }
         controller?.show(content)
+        updateMiniIsland(content)
+    }
+
+    private fun updateMiniIsland(content: IslandContent) {
+        val mini = miniIsland ?: return
+        if (settings.miniIslandEnabled && content is IslandContent.Notification) {
+            mini.show(
+                titleText = content.title,
+                contentText = content.text.ifEmpty { content.appLabel }
+            )
+        } else {
+            mini.hide()
+        }
+    }
+
+    private fun openCurrentNotificationApp() {
+        val content = lastNotification ?: return
+        val launch = packageManager.getLaunchIntentForPackage(content.pkg) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launch)
     }
 
     private fun scheduleTimeout(durationMs: Long) {

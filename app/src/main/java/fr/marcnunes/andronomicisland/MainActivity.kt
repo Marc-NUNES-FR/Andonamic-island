@@ -50,6 +50,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchModuleTimer: SwitchMaterial
     private lateinit var switchModuleBattery: SwitchMaterial
     private lateinit var switchModuleClock: SwitchMaterial
+    private lateinit var switchMiniIsland: SwitchMaterial
+    private lateinit var seekMiniBlur: SeekBar
+    private lateinit var textMiniBlurValue: TextView
     private lateinit var pickerMinutes: NumberPicker
     private lateinit var pickerSeconds: NumberPicker
     private lateinit var btnTimerToggle: Button
@@ -118,6 +121,9 @@ class MainActivity : AppCompatActivity() {
         switchModuleTimer = findViewById(R.id.switch_module_timer)
         switchModuleBattery = findViewById(R.id.switch_module_battery)
         switchModuleClock = findViewById(R.id.switch_module_clock)
+        switchMiniIsland = findViewById(R.id.switch_mini_island)
+        seekMiniBlur = findViewById(R.id.seek_mini_blur)
+        textMiniBlurValue = findViewById(R.id.text_mini_blur_value)
         pickerMinutes = findViewById(R.id.picker_minutes)
         pickerSeconds = findViewById(R.id.picker_seconds)
         btnTimerToggle = findViewById(R.id.btn_timer_toggle)
@@ -234,6 +240,23 @@ class MainActivity : AppCompatActivity() {
         switchModuleClock.setOnCheckedChangeListener { _, checked ->
             settings.moduleClock = checked
         }
+
+        switchMiniIsland.isChecked = settings.miniIslandEnabled
+        switchMiniIsland.setOnCheckedChangeListener { _, checked ->
+            settings.miniIslandEnabled = checked
+        }
+
+        seekMiniBlur.progress = settings.miniIslandBlurDp
+        textMiniBlurValue.text = getString(R.string.value_dp, settings.miniIslandBlurDp)
+        seekMiniBlur.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                settings.miniIslandBlurDp = value
+                textMiniBlurValue.text = getString(R.string.value_dp, value)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
     }
 
     private fun setupTimerUi() {

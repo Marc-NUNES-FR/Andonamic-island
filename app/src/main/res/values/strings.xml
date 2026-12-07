@@ -25,6 +25,9 @@
     <string name="module_timer">Timer</string>
     <string name="module_battery">Battery</string>
     <string name="module_clock">Clock (live seconds)</string>
+    <string name="mini_island_title">MiniAndroLand (notification details)</string>
+    <string name="mini_island_desc">A small island under the main one showing the full notification content. Only that island is blurred for privacy.</string>
+    <string name="mini_island_blur">Mini island blur level</string>
     <string name="timer_title">Timer</string>
     <string name="minutes">Minutes</string>
     <string name="seconds">Seconds</string>

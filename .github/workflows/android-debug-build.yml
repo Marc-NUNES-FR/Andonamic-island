@@ -27,11 +27,19 @@ jobs:
       - name: Grant execute permission to gradlew
         run: chmod +x gradlew
 
-      - name: Decode signing keystore
-        if: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+      - name: Check signing secrets
+        id: signing
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
-        run: echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/andronomic-release.jks"
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/andronomic-release.jks"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Signing keystore decoded (${#SIGNING_KEYSTORE_BASE64} base64 chars)."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "SIGNING_KEYSTORE_BASE64 is empty or missing: skipping release signing."
+          fi
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
@@ -44,7 +52,7 @@ jobs:
           if-no-files-found: error
 
       - name: Build signed release APK
-        if: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+        if: steps.signing.outputs.available == 'true'
         env:
           SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/andronomic-release.jks
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
@@ -53,7 +61,7 @@ jobs:
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload signed release APK
-        if: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+        if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AndronomicIsland-release-apk
