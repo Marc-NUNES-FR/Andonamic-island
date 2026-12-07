@@ -265,6 +265,11 @@ class IslandOverlayService : Service() {
             1 -> showTestMusic()
             2 -> startTestTimer()
             3 -> showTestBattery()
+            4 -> {
+                showTestNotification()
+                miniRequested = true
+                dismissedMiniKey = null
+            }
         }
         recompute()
     }

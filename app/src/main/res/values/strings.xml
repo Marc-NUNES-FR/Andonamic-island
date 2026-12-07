@@ -47,6 +47,7 @@
         <item>Music</item>
         <item>Timer (30 s)</item>
         <item>Charging</item>
+        <item>Mini island</item>
     </string-array>
 
     <string-array name="test_app_labels">
