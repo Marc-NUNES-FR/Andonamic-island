@@ -30,11 +30,10 @@ class MediaSessionWatcher(private val context: Context) {
     fun start() {
         if (manager != null) return
         val mediaSessionManager =
-            appContext.getSystemService(Context.MEDIA_SESSION_MANAGER_SERVICE) as? MediaSessionManager
-                ?: return
+            appContext.getSystemService(MediaSessionManager::class.java) ?: return
         val listenerComponent = ComponentName(appContext, IslandNotificationListener::class.java)
         val listener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
-            bind(controllers.firstPlayingOrNull())
+            bind(controllers.orEmpty().firstPlayingOrNull())
         }
         try {
             mediaSessionManager.addOnActiveSessionsChangedListener(
@@ -44,7 +43,9 @@ class MediaSessionWatcher(private val context: Context) {
             )
             manager = mediaSessionManager
             sessionsListener = listener
-            bind(mediaSessionManager.getActiveSessions(listenerComponent).firstPlayingOrNull())
+            bind(mediaSessionManager.getActiveSessions(listenerComponent)
+                .orEmpty()
+                .firstPlayingOrNull())
         } catch (_: SecurityException) {
             manager = null
         }
@@ -98,7 +99,7 @@ class MediaSessionWatcher(private val context: Context) {
         }
         val metadata = target?.metadata
         val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)?.trim().orEmpty()
-        if (target == null || title.isEmpty()) {
+        if (target == null || metadata == null || title.isEmpty()) {
             IslandBus.post(IslandEvent.MusicChanged(null))
             return
         }

@@ -139,7 +139,7 @@ class IslandViewController(
                 view.visibility = View.VISIBLE
                 bindRow(iconDrawable = null, text = null, waveVisible = false)
                 setTouchable(false)
-                animateSize(compactWidth().roundToInt(), compactHeight().roundToInt())
+                animateSize(compactWidth(), compactHeight())
             }
             is IslandContent.Notification -> {
                 view.visibility = View.VISIBLE
@@ -152,7 +152,7 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(display, withIcon = true, withWave = false),
-                    expandedHeight().roundToInt()
+                    expandedHeight()
                 )
             }
             is IslandContent.Music -> {
@@ -170,7 +170,7 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(display, withIcon = true, withWave = true),
-                    expandedHeight().roundToInt()
+                    expandedHeight()
                 )
             }
             is IslandContent.Countdown -> {
@@ -188,7 +188,7 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(display, withIcon = true, withWave = false),
-                    expandedHeight().roundToInt()
+                    expandedHeight()
                 )
             }
             is IslandContent.Battery -> {
@@ -202,7 +202,7 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(display, withIcon = true, withWave = false),
-                    expandedHeight().roundToInt()
+                    expandedHeight()
                 )
             }
         }
@@ -242,9 +242,9 @@ class IslandViewController(
         }
     }
 
-    private fun animateSize(targetWidthPx: Int, targetHeightPx: Int) {
-        widthSpring.animateToFinalPosition(targetWidthPx.toFloat().coerceAtLeast(MIN_SIZE_PX.toFloat()))
-        heightSpring.animateToFinalPosition(targetHeightPx.toFloat().coerceAtLeast(MIN_SIZE_PX.toFloat()))
+    private fun animateSize(targetWidthPx: Float, targetHeightPx: Float) {
+        widthSpring.animateToFinalPosition(targetWidthPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
+        heightSpring.animateToFinalPosition(targetHeightPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
     }
 
     private fun setTouchable(touchable: Boolean) {
