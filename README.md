@@ -14,20 +14,7 @@ service with spring animations.
 | Target SDK | 34 (Android 14) |
 | CI | GitHub Actions builds a debug APK on every push |
 
----
 
-## 🍎 Version Apple (iOS) — `apple/`
-
-**Andronomic Island** existe aussi en application iOS native **Swift + SwiftUI**
-(target iOS 16.2+, pensée iOS 17+), dans le dossier [`apple/`](apple/).
-
-Sur iOS, une app tierce **ne peut pas dessiner par-dessus l'écran** : le portage
-utilise donc la voie légitime d'Apple, les **Live Activities natives**
-(`ActivityKit`) qui s'affichent dans la **vraie Dynamic Island** (iPhone 14 Pro
-et plus) et sur l'écran verrouillé.
-
-| Module Android | Équivalent iOS |
-|---|---|
 | Minuteur | Live Activity `Text(timerInterval:)` auto-actualisée (0 budget de mise à jour) |
 | Lecture en cours | Titre, artiste et pochette via `MPMediaPickerController` (bibliothèque locale) |
 | Batterie | Niveau temps réel via les notifications système |
