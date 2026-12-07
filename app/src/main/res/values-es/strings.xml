@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Andronomic Island</string>
+    <string name="onboarding_intro">Trae la experiencia de la Dynamic Island del iPhone a tu teléfono Android: una píldora inteligente junto a la cámara.</string>
+    <string name="permissions_title">Permisos</string>
+    <string name="permission_overlay_title">Mostrar sobre otras aplicaciones</string>
+    <string name="permission_overlay_desc">Necesario para dibujar la isla sobre todo lo demás.</string>
+    <string name="permission_listener_title">Acceso a notificaciones</string>
+    <string name="permission_listener_desc">Necesario para mostrar las notificaciones entrantes en la isla.</string>
+    <string name="permission_notifications_title">Notificaciones</string>
+    <string name="permission_notifications_desc">Se usa para la notificación del servicio en segundo plano y para las notificaciones de prueba.</string>
+    <string name="permission_granted">Concedido</string>
+    <string name="permission_missing">Falta</string>
+    <string name="action_grant">Conceder</string>
+    <string name="general_title">General</string>
+    <string name="setting_overlay_enabled">Activar la isla</string>
+    <string name="setting_always_visible">Mostrar siempre la píldora compacta</string>
+    <string name="setting_offset">Posición vertical</string>
+    <string name="value_dp">%d dp</string>
+    <string name="setting_size">Tamaño de la píldora</string>
+    <string name="value_percent">%d %%</string>
+    <string name="modules_title">Módulos</string>
+    <string name="module_notifications">Notificaciones</string>
+    <string name="module_music">Reproduciendo</string>
+    <string name="module_timer">Temporizador</string>
+    <string name="module_battery">Batería</string>
+    <string name="timer_title">Temporizador</string>
+    <string name="minutes">Minutos</string>
+    <string name="seconds">Segundos</string>
+    <string name="timer_start">Iniciar</string>
+    <string name="timer_pause">Pausa</string>
+    <string name="timer_resume">Reanudar</string>
+    <string name="timer_reset">Reiniciar</string>
+    <string name="timer_finished">¡Listo!</string>
+    <string name="test_pill">Probar la isla</string>
+    <string name="test_notification_title">Hola desde la isla</string>
+    <string name="test_notification_text">Tócame: es una píldora de prueba.</string>
+    <string name="stop_service">Detener la isla</string>
+    <string name="notif_channel_service">Servicio de la isla</string>
+    <string name="notif_service_title">Andronomic Island está activa</string>
+    <string name="notif_service_text">La isla sigue funcionando en segundo plano.</string>
+    <string name="action_stop">Detener</string>
+</resources>

@@ -1,0 +1,245 @@
+package fr.marcnunes.andronomicisland.island
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.SystemClock
+import android.view.WindowManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import fr.marcnunes.andronomicisland.MainActivity
+import fr.marcnunes.andronomicisland.R
+import fr.marcnunes.andronomicisland.battery.BatteryWatcher
+import fr.marcnunes.andronomicisland.media.MediaSessionWatcher
+import fr.marcnunes.andronomicisland.settings.SettingsRepository
+import fr.marcnunes.andronomicisland.timer.TimerRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+class IslandOverlayService : Service() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var settings: SettingsRepository
+    private var controller: IslandViewController? = null
+    private var mediaWatcher: MediaSessionWatcher? = null
+    private var batteryWatcher: BatteryWatcher? = null
+
+    private var music: IslandContent.Music? = null
+    private var lastNotification: IslandContent.Notification? = null
+    private var lastNotificationAt = 0L
+    private var battery: IslandContent.Battery? = null
+    private var batteryAt = 0L
+    private var timeoutJob: Job? = null
+    private var finishedResetJob: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        settings = SettingsRepository.get(this)
+        TimerRepository.attach(this)
+        startForegroundCompat()
+
+        val windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        controller = IslandViewController(
+            context = this,
+            windowManager = windowManager,
+            settings = settings,
+            onClickContent = ::handleClick,
+            onPositionChanged = ::savePosition
+        )
+
+        mediaWatcher = MediaSessionWatcher(this).also { it.start() }
+        batteryWatcher = BatteryWatcher(this).also { it.start() }
+
+        serviceScope.launch {
+            IslandBus.events.collect { onEvent(it) }
+        }
+        serviceScope.launch {
+            combine(TimerRepository.state, TimerRepository.remainingMs) { state, remaining ->
+                Pair(state, remaining)
+            }.collect { onTimerChanged() }
+        }
+        serviceScope.launch {
+            settings.changes.collect {
+                controller?.applySettings()
+                recompute()
+            }
+        }
+        recompute()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        mediaWatcher?.stop()
+        batteryWatcher?.stop()
+        controller?.detach()
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun onEvent(event: IslandEvent) {
+        when (event) {
+            is IslandEvent.NotificationPosted -> {
+                if (!settings.moduleNotifications) return
+                lastNotification = event.content
+                lastNotificationAt = SystemClock.elapsedRealtime()
+                scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+            }
+            is IslandEvent.MusicChanged -> {
+                music = event.content?.takeIf { settings.moduleMusic }
+            }
+            is IslandEvent.Charging -> {
+                if (!settings.moduleBattery) return
+                battery = IslandContent.Battery(percent = event.percent, charging = true)
+                batteryAt = SystemClock.elapsedRealtime()
+                scheduleTimeout(BATTERY_DISPLAY_MS)
+            }
+            IslandEvent.Unplugged -> {
+                battery = null
+                batteryAt = 0L
+            }
+        }
+        recompute()
+    }
+
+    private fun onTimerChanged() {
+        if (TimerRepository.state.value is TimerRepository.State.Finished &&
+            finishedResetJob == null
+        ) {
+            finishedResetJob = serviceScope.launch {
+                delay(FINISHED_DISPLAY_MS)
+                finishedResetJob = null
+                if (TimerRepository.state.value is TimerRepository.State.Finished) {
+                    TimerRepository.reset()
+                }
+            }
+        }
+        recompute()
+    }
+
+    private fun recompute() {
+        val now = SystemClock.elapsedRealtime()
+        val timerState = TimerRepository.state.value
+        val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
+        val content: IslandContent = when {
+            timerActive -> IslandContent.Countdown(
+                remainingMs = TimerRepository.remainingMs.value,
+                finished = timerState is TimerRepository.State.Finished
+            )
+            music != null -> music!!
+            lastNotification != null && now - lastNotificationAt < NOTIFICATION_DISPLAY_MS ->
+                lastNotification!!
+            battery != null && now - batteryAt < BATTERY_DISPLAY_MS -> battery!!
+            settings.alwaysShowPill -> IslandContent.Idle
+            else -> IslandContent.Hidden
+        }
+        controller?.show(content)
+    }
+
+    private fun scheduleTimeout(durationMs: Long) {
+        timeoutJob?.cancel()
+        timeoutJob = serviceScope.launch {
+            delay(durationMs)
+            recompute()
+        }
+    }
+
+    private fun handleClick(content: IslandContent) {
+        val pkg = when (content) {
+            is IslandContent.Notification -> content.pkg
+            is IslandContent.Music -> content.pkg
+            else -> return
+        }
+        val launch = packageManager.getLaunchIntentForPackage(pkg) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(launch)
+    }
+
+    private fun savePosition(xPx: Int, yPx: Int) {
+        settings.horizontalOffsetPx = xPx
+        settings.verticalOffsetDp = (yPx / resources.displayMetrics.density)
+            .roundToInt()
+            .coerceIn(0, 300)
+    }
+
+    private fun startForegroundCompat() {
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(
+            NotificationChannel(
+                SERVICE_CHANNEL_ID,
+                getString(R.string.notif_channel_service),
+                NotificationManager.IMPORTANCE_LOW
+            )
+        )
+        val stopIntent = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, IslandOverlayService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, SERVICE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_island)
+            .setContentTitle(getString(R.string.notif_service_title))
+            .setContentText(getString(R.string.notif_service_text))
+            .setOngoing(true)
+            .setContentIntent(contentIntent)
+            .addAction(0, getString(R.string.action_stop), stopIntent)
+            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                SERVICE_NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(SERVICE_NOTIFICATION_ID, notification)
+        }
+    }
+
+    companion object {
+        private const val SERVICE_CHANNEL_ID = "andronomic_service"
+        private const val SERVICE_NOTIFICATION_ID = 42
+        private const val ACTION_STOP = "fr.marcnunes.andronomicisland.action.STOP"
+        private const val NOTIFICATION_DISPLAY_MS = 5_000L
+        private const val BATTERY_DISPLAY_MS = 4_000L
+        private const val FINISHED_DISPLAY_MS = 10_000L
+
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, IslandOverlayService::class.java)
+            )
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, IslandOverlayService::class.java))
+        }
+    }
+}

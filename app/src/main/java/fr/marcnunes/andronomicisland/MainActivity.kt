@@ -1,0 +1,338 @@
+package fr.marcnunes.andronomicisland
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.widget.Button
+import android.widget.CompoundButton
+import android.widget.NumberPicker
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.switchmaterial.SwitchMaterial
+import fr.marcnunes.andronomicisland.island.IslandBus
+import fr.marcnunes.andronomicisland.island.IslandContent
+import fr.marcnunes.andronomicisland.island.IslandEvent
+import fr.marcnunes.andronomicisland.island.IslandOverlayService
+import fr.marcnunes.andronomicisland.settings.SettingsRepository
+import fr.marcnunes.andronomicisland.timer.TimerRepository
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var settings: SettingsRepository
+
+    private lateinit var textOverlayStatus: TextView
+    private lateinit var textListenerStatus: TextView
+    private lateinit var textNotificationsStatus: TextView
+    private lateinit var btnOverlay: Button
+    private lateinit var btnListener: Button
+    private lateinit var btnNotifications: Button
+    private lateinit var switchService: SwitchMaterial
+    private lateinit var switchAlways: SwitchMaterial
+    private lateinit var seekOffset: SeekBar
+    private lateinit var textOffsetValue: TextView
+    private lateinit var seekSize: SeekBar
+    private lateinit var textSizeValue: TextView
+    private lateinit var switchModuleNotifications: SwitchMaterial
+    private lateinit var switchModuleMusic: SwitchMaterial
+    private lateinit var switchModuleTimer: SwitchMaterial
+    private lateinit var switchModuleBattery: SwitchMaterial
+    private lateinit var pickerMinutes: NumberPicker
+    private lateinit var pickerSeconds: NumberPicker
+    private lateinit var btnTimerToggle: Button
+    private lateinit var btnTimerReset: Button
+    private lateinit var btnTestPill: Button
+    private lateinit var btnStopService: Button
+
+    private var suppressSwitchCallback = false
+
+    private val serviceSwitchListener = CompoundButton.OnCheckedChangeListener { _, checked ->
+        if (suppressSwitchCallback) return@OnCheckedChangeListener
+        if (checked) {
+            if (Settings.canDrawOverlays(this)) {
+                settings.overlayEnabled = true
+                IslandOverlayService.start(this)
+            } else {
+                setServiceSwitchSilently(false)
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                )
+            }
+        } else {
+            settings.overlayEnabled = false
+            IslandOverlayService.stop(this)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        settings = SettingsRepository.get(this)
+        setContentView(R.layout.activity_main)
+        bindViews()
+        setupPermissionsUi()
+        setupSettingsUi()
+        setupTimerUi()
+        setupTestUi()
+        requestNotificationPermissionIfNeeded()
+        observeTimerState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionStatus()
+        setServiceSwitchSilently(settings.overlayEnabled)
+    }
+
+    private fun bindViews() {
+        textOverlayStatus = findViewById(R.id.text_overlay_status)
+        textListenerStatus = findViewById(R.id.text_listener_status)
+        textNotificationsStatus = findViewById(R.id.text_notifications_status)
+        btnOverlay = findViewById(R.id.btn_overlay_permission)
+        btnListener = findViewById(R.id.btn_listener_permission)
+        btnNotifications = findViewById(R.id.btn_notifications_permission)
+        switchService = findViewById(R.id.switch_service)
+        switchAlways = findViewById(R.id.switch_always_visible)
+        seekOffset = findViewById(R.id.seek_offset)
+        textOffsetValue = findViewById(R.id.text_offset_value)
+        seekSize = findViewById(R.id.seek_size)
+        textSizeValue = findViewById(R.id.text_size_value)
+        switchModuleNotifications = findViewById(R.id.switch_module_notifications)
+        switchModuleMusic = findViewById(R.id.switch_module_music)
+        switchModuleTimer = findViewById(R.id.switch_module_timer)
+        switchModuleBattery = findViewById(R.id.switch_module_battery)
+        pickerMinutes = findViewById(R.id.picker_minutes)
+        pickerSeconds = findViewById(R.id.picker_seconds)
+        btnTimerToggle = findViewById(R.id.btn_timer_toggle)
+        btnTimerReset = findViewById(R.id.btn_timer_reset)
+        btnTestPill = findViewById(R.id.btn_test_pill)
+        btnStopService = findViewById(R.id.btn_stop_service)
+    }
+
+    private fun setupPermissionsUi() {
+        btnOverlay.setOnClickListener {
+            startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+            )
+        }
+        btnListener.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        btnNotifications.setOnClickListener {
+            requestNotificationPermissionIfNeeded()
+        }
+    }
+
+    private fun refreshPermissionStatus() {
+        val overlayOk = Settings.canDrawOverlays(this)
+        bindStatus(textOverlayStatus, btnOverlay, overlayOk)
+
+        val listenerOk = NotificationManagerCompat
+            .getEnabledListenerPackages(this)
+            .contains(packageName)
+        bindStatus(textListenerStatus, btnListener, listenerOk)
+
+        val notificationsOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        bindStatus(textNotificationsStatus, btnNotifications, notificationsOk)
+    }
+
+    private fun bindStatus(statusView: TextView, button: Button, granted: Boolean) {
+        statusView.setText(if (granted) R.string.permission_granted else R.string.permission_missing)
+        statusView.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (granted) R.color.status_ok else R.color.status_missing
+            )
+        )
+        button.visibility = if (granted) View.GONE else View.VISIBLE
+    }
+
+    private fun setupSettingsUi() {
+        switchService.setOnCheckedChangeListener(serviceSwitchListener)
+        switchService.isChecked = settings.overlayEnabled
+
+        switchAlways.isChecked = settings.alwaysShowPill
+        switchAlways.setOnCheckedChangeListener { _, checked ->
+            settings.alwaysShowPill = checked
+        }
+
+        seekOffset.max = 120
+        seekOffset.progress = settings.verticalOffsetDp.coerceIn(0, 120)
+        textOffsetValue.text = getString(R.string.value_dp, settings.verticalOffsetDp)
+        seekOffset.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                settings.verticalOffsetDp = value
+                textOffsetValue.text = getString(R.string.value_dp, value)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+
+        seekSize.max = 75
+        val initialPercent = (settings.sizeScale * 100f).toInt()
+        seekSize.progress = (initialPercent - 75).coerceIn(0, 75)
+        textSizeValue.text = getString(R.string.value_percent, initialPercent)
+        seekSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                val percent = value + 75
+                settings.sizeScale = percent / 100f
+                textSizeValue.text = getString(R.string.value_percent, percent)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
+
+        switchModuleNotifications.isChecked = settings.moduleNotifications
+        switchModuleNotifications.setOnCheckedChangeListener { _, checked ->
+            settings.moduleNotifications = checked
+        }
+        switchModuleMusic.isChecked = settings.moduleMusic
+        switchModuleMusic.setOnCheckedChangeListener { _, checked ->
+            settings.moduleMusic = checked
+        }
+        switchModuleTimer.isChecked = settings.moduleTimer
+        switchModuleTimer.setOnCheckedChangeListener { _, checked ->
+            settings.moduleTimer = checked
+        }
+        switchModuleBattery.isChecked = settings.moduleBattery
+        switchModuleBattery.setOnCheckedChangeListener { _, checked ->
+            settings.moduleBattery = checked
+        }
+    }
+
+    private fun setupTimerUi() {
+        pickerMinutes.minValue = 0
+        pickerMinutes.maxValue = 59
+        pickerMinutes.value = 5
+        pickerMinutes.wrapSelectorWheel = false
+        pickerSeconds.minValue = 0
+        pickerSeconds.maxValue = 59
+        pickerSeconds.value = 0
+        pickerSeconds.wrapSelectorWheel = false
+
+        btnTimerToggle.setOnClickListener {
+            when (TimerRepository.state.value) {
+                is TimerRepository.State.Running -> TimerRepository.togglePause()
+                is TimerRepository.State.Paused -> TimerRepository.togglePause()
+                else -> {
+                    val durationMs =
+                        ((pickerMinutes.value * 60) + pickerSeconds.value) * 1000L
+                    if (durationMs > 0L) {
+                        TimerRepository.start(durationMs)
+                        ensureServiceRunning()
+                    }
+                }
+            }
+        }
+        btnTimerReset.setOnClickListener {
+            TimerRepository.reset()
+        }
+    }
+
+    private fun setupTestUi() {
+        btnTestPill.setOnClickListener {
+            ensureServiceRunning()
+            IslandBus.post(
+                IslandEvent.NotificationPosted(
+                    IslandContent.Notification(
+                        pkg = packageName,
+                        appLabel = getString(R.string.app_name),
+                        title = getString(R.string.test_notification_title),
+                        text = getString(R.string.test_notification_text),
+                        icon = null,
+                        key = "test-${System.currentTimeMillis()}"
+                    )
+                )
+            )
+        }
+        btnStopService.setOnClickListener {
+            setServiceSwitchSilently(false)
+            settings.overlayEnabled = false
+            IslandOverlayService.stop(this)
+        }
+    }
+
+    private fun ensureServiceRunning() {
+        if (!Settings.canDrawOverlays(this)) return
+        if (!settings.overlayEnabled) {
+            settings.overlayEnabled = true
+            setServiceSwitchSilently(true)
+        }
+        IslandOverlayService.start(this)
+    }
+
+    private fun setServiceSwitchSilently(checked: Boolean) {
+        suppressSwitchCallback = true
+        switchService.isChecked = checked
+        suppressSwitchCallback = false
+    }
+
+    private fun observeTimerState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                TimerRepository.state.collect {
+                    btnTimerToggle.setText(
+                        when (TimerRepository.state.value) {
+                            is TimerRepository.State.Running -> R.string.timer_pause
+                            is TimerRepository.State.Paused -> R.string.timer_resume
+                            else -> R.string.timer_start
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                REQUEST_POST_NOTIFICATIONS
+            )
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_POST_NOTIFICATIONS) {
+            refreshPermissionStatus()
+        }
+    }
+
+    private companion object {
+        const val REQUEST_POST_NOTIFICATIONS = 1001
+    }
+}
