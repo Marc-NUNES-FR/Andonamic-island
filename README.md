@@ -16,6 +16,38 @@ service with spring animations.
 
 ---
 
+## 🍎 Version Apple (iOS) — `apple/`
+
+**Andronomic Island** existe aussi en application iOS native **Swift + SwiftUI**
+(target iOS 16.2+, pensée iOS 17+), dans le dossier [`apple/`](apple/).
+
+Sur iOS, une app tierce **ne peut pas dessiner par-dessus l'écran** : le portage
+utilise donc la voie légitime d'Apple, les **Live Activities natives**
+(`ActivityKit`) qui s'affichent dans la **vraie Dynamic Island** (iPhone 14 Pro
+et plus) et sur l'écran verrouillé.
+
+| Module Android | Équivalent iOS |
+|---|---|
+| Minuteur | Live Activity `Text(timerInterval:)` auto-actualisée (0 budget de mise à jour) |
+| Lecture en cours | Titre, artiste et pochette via `MPMediaPickerController` (bibliothèque locale) |
+| Batterie | Niveau temps réel via les notifications système |
+| Horloge | `Text(.time)` auto-actualisée |
+| Notifications des autres apps | ❌ Impossible sur iOS — remplacé par un module « Texte personnalisé » |
+
+Bonus iOS : sélecteur de thème (6 couleurs, accent « Verre » par défaut), UI
+étendue avec boutons d'action (arrêt natif iOS 17+ via `LiveActivityIntent`,
+look « verre liquide » `ultraThinMaterial`), liens profonds `andronic://`.
+
+**Build :** ouvrez `apple/AndronomicIsland.xcodeproj` (Xcode 15.2+), schéma
+*AndronomicIsland*. Le workflow **Build iOS (Andronomic Island)** publie un
+`.app` simulateur et une `.ipa` non signée à chaque push sur `apple/**`.
+
+**Limites vs Android :** pas d'overlay système, pas de lecture des notifications
+des autres apps, pas de redémarrage automatique au boot — imposés par le
+sandbox iOS.
+
+---
+
 ## ✨ Features
 
 - **Overlay service** — foreground service (`specialUse` type, Android 12+/14
