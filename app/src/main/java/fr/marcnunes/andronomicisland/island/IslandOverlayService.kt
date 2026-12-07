@@ -57,6 +57,7 @@ class IslandOverlayService : Service() {
     private var testResetJob: Job? = null
     private var controllerReady = false
     private var dotMode = false
+    private var testMenuMode = false
     private var tapCount = 0
     private var tapSettleJob: Job? = null
 
@@ -75,7 +76,8 @@ class IslandOverlayService : Service() {
             context = this,
             windowManager = windowManager,
             settings = settings,
-            onGesture = ::handleGesture
+            onGesture = ::handleGesture,
+            onTestOption = ::onTestOptionPicked
         )
         miniIsland = MiniIslandViewController(
             context = this,
@@ -131,6 +133,8 @@ class IslandOverlayService : Service() {
         testResetJob = null
         tapSettleJob?.cancel()
         tapSettleJob = null
+        testResetJob?.cancel()
+        testResetJob = null
         miniIsland?.detach()
         controller?.detach()
         serviceScope.cancel()
@@ -213,6 +217,7 @@ class IslandOverlayService : Service() {
             is IslandEvent.NotificationPosted -> {
                 if (!settings.moduleNotifications) return
                 pinnedModuleIndex = null
+                testMenuMode = false
                 lastNotification = event.content
                 lastNotificationAt = SystemClock.elapsedRealtime()
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
@@ -223,53 +228,79 @@ class IslandOverlayService : Service() {
             is IslandEvent.Charging -> {
                 if (!settings.moduleBattery) return
                 pinnedModuleIndex = null
+                testMenuMode = false
                 battery = IslandContent.Battery(percent = event.percent, charging = true)
             }
             IslandEvent.Unplugged -> {
                 battery = null
             }
-            IslandEvent.TestNotification -> {
-                val app = randomFrom(R.array.test_app_labels)
-                lastNotification = IslandContent.Notification(
-                    pkg = packageName,
-                    appLabel = app,
-                    title = app,
-                    text = randomFrom(R.array.test_messages),
-                    icon = null,
-                    key = "test-${System.currentTimeMillis()}"
-                )
-                lastNotificationAt = SystemClock.elapsedRealtime()
-                scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+            IslandEvent.TestNotification -> showTestNotification()
+            IslandEvent.TestMusic -> showTestMusic()
+            IslandEvent.TestTimer -> startTestTimer()
+            IslandEvent.TestBattery -> showTestBattery()
+            IslandEvent.ShowTestMenu -> {
+                testMenuMode = true
                 scheduleTestReset(TEST_DISPLAY_MS) {
-                    if (lastNotification?.key?.startsWith("test-") == true) {
-                        lastNotification = null
-                        lastNotificationAt = 0L
-                    }
+                    if (testMenuMode) testMenuMode = false
                 }
-            }
-            IslandEvent.TestMusic -> {
-                music = IslandContent.Music(
-                    pkg = packageName,
-                    title = randomFrom(R.array.test_music_titles),
-                    artist = randomFrom(R.array.test_music_artists),
-                    art = null
-                )
-                scheduleTestReset(TEST_DISPLAY_MS) {
-                    if (music?.pkg == packageName) music = null
-                }
-            }
-            IslandEvent.TestTimer -> {
-                TimerRepository.start(30_000L)
-            }
-            IslandEvent.TestBattery -> {
-                battery = IslandContent.Battery(
-                    percent = Random.nextInt(60, 101),
-                    charging = true
-                )
-                scheduleTestReset(TEST_DISPLAY_MS) { battery = null }
             }
         }
         recompute()
+    }
+
+    private fun onTestOptionPicked(index: Int) {
+        testMenuMode = false
+        when (index) {
+            0 -> showTestNotification()
+            1 -> showTestMusic()
+            2 -> startTestTimer()
+            3 -> showTestBattery()
+        }
+        recompute()
+    }
+
+    private fun showTestNotification() {
+        val app = randomFrom(R.array.test_app_labels)
+        lastNotification = IslandContent.Notification(
+            pkg = packageName,
+            appLabel = app,
+            title = app,
+            text = randomFrom(R.array.test_messages),
+            icon = null,
+            key = "test-${System.currentTimeMillis()}"
+        )
+        lastNotificationAt = SystemClock.elapsedRealtime()
+        scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+        scheduleTestReset(TEST_DISPLAY_MS) {
+            if (lastNotification?.key?.startsWith("test-") == true) {
+                lastNotification = null
+                lastNotificationAt = 0L
+            }
+        }
+    }
+
+    private fun showTestMusic() {
+        music = IslandContent.Music(
+            pkg = packageName,
+            title = randomFrom(R.array.test_music_titles),
+            artist = randomFrom(R.array.test_music_artists),
+            art = null
+        )
+        scheduleTestReset(TEST_DISPLAY_MS) {
+            if (music?.pkg == packageName) music = null
+        }
+    }
+
+    private fun startTestTimer() {
+        TimerRepository.start(30_000L)
+    }
+
+    private fun showTestBattery() {
+        battery = IslandContent.Battery(
+            percent = Random.nextInt(60, 101),
+            charging = true
+        )
+        scheduleTestReset(TEST_DISPLAY_MS) { battery = null }
     }
 
     private fun onTimerChanged() {
@@ -293,6 +324,7 @@ class IslandOverlayService : Service() {
         val timerState = TimerRepository.state.value
         val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
         val content: IslandContent = when {
+            testMenuMode -> IslandContent.TestMenu
             dotMode -> IslandContent.Dot
             pinnedModuleIndex != null -> pinnedModule()
             timerActive -> IslandContent.Countdown(

@@ -33,7 +33,8 @@ class IslandViewController(
     context: Context,
     private val windowManager: WindowManager,
     private val settings: SettingsRepository,
-    private val onGesture: (IslandGesture) -> Unit
+    private val onGesture: (IslandGesture) -> Unit,
+    private val onTestOption: (Int) -> Unit
 ) {
 
     private val appContext = context.applicationContext
@@ -52,6 +53,9 @@ class IslandViewController(
     private val title: TextView = view.findViewById(R.id.island_title)
     private val wave: WaveView = view.findViewById(R.id.island_wave)
     private val glass: LiquidGlassView = view.findViewById(R.id.island_glass)
+    private val menuContainer: LinearLayout = view.findViewById(R.id.island_menu)
+    private val menuRows = mutableListOf<TextView>()
+    private var contentColorInt: Int = 0xFFFFFFFF.toInt()
 
     init {
         pill.foreground = drawable(R.drawable.bg_island_highlight)
@@ -149,6 +153,9 @@ class IslandViewController(
     fun show(content: IslandContent) {
         ensureAttached()
         activeScale = moduleScaleFor(content)
+        val isMenu = content is IslandContent.TestMenu
+        pill.visibility = if (isMenu) View.GONE else View.VISIBLE
+        menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
         if (!attached) return
         val typeChanged = content::class != current::class
         val key = contentKey(content)
@@ -166,6 +173,15 @@ class IslandViewController(
                 bindRow(iconDrawable = null, text = null, waveVisible = false)
                 setTouchable(false)
                 animateSize(compactWidth(), compactHeight())
+            }
+            IslandContent.TestMenu -> {
+                buildMenu()
+                setTouchable(true)
+                val rows = appContext.resources.getStringArray(R.array.test_options).size
+                animateSize(
+                    (dp(MENU_WIDTH_DP) * settings.sizeScale).toFloat(),
+                    ((rows * dp(MENU_ROW_HEIGHT_DP) + 2 * dp(MENU_V_PADDING_DP)) * settings.sizeScale).toFloat()
+                )
             }
             IslandContent.Dot -> {
                 view.visibility = View.VISIBLE
@@ -261,6 +277,30 @@ class IslandViewController(
         }
     }
 
+    private fun buildMenu() {
+        menuContainer.removeAllViews()
+        menuRows.clear()
+        val options = appContext.resources.getStringArray(R.array.test_options)
+        options.forEachIndexed { index, label ->
+            val row = TextView(appContext)
+            row.text = label
+            row.gravity = Gravity.CENTER
+            row.textSize = 14f
+            row.isClickable = true
+            row.setTextColor(contentColorInt)
+            row.setPadding(dp(12), 0, dp(12), 0)
+            row.setOnClickListener { onTestOption(index) }
+            menuContainer.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(MENU_ROW_HEIGHT_DP)
+                )
+            )
+            menuRows.add(row)
+        }
+    }
+
     private fun moduleScaleFor(content: IslandContent): Float = when (content) {
         is IslandContent.Notification -> settings.scaleNotification
         is IslandContent.Music -> settings.scaleMusic
@@ -274,6 +314,7 @@ class IslandViewController(
         IslandContent.Hidden -> "hidden"
         IslandContent.Idle -> "idle"
         IslandContent.Dot -> "dot"
+        IslandContent.TestMenu -> "menu"
         is IslandContent.Notification -> "notif:${content.key}"
         is IslandContent.Music -> "music:${content.title}:${content.artist}"
         is IslandContent.Countdown -> "countdown"
@@ -372,6 +413,8 @@ class IslandViewController(
             if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
         )
         val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
+        contentColorInt = contentColor
+        menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
         icon.setColorFilter(contentColor)
         wave.setWaveColor(contentColor)
@@ -542,6 +585,9 @@ class IslandViewController(
         const val COMPACT_HEIGHT_DP = 30
         const val EXPANDED_HEIGHT_DP = 50
         const val DOT_SIZE_DP = 16
+        const val MENU_WIDTH_DP = 190
+        const val MENU_ROW_HEIGHT_DP = 36
+        const val MENU_V_PADDING_DP = 8
         const val MAX_WIDTH_DP = 250
         private val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
         private val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()

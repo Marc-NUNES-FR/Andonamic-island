@@ -13,7 +13,6 @@ import android.widget.CompoundButton
 import android.widget.NumberPicker
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
@@ -338,29 +337,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupTestUi() {
         btnTestIsland.setOnClickListener {
-            showTestDialog()
+            ensureServiceRunning()
+            IslandBus.post(IslandEvent.ShowTestMenu)
         }
         btnStopService.setOnClickListener {
             setServiceSwitchSilently(false)
             settings.overlayEnabled = false
             IslandOverlayService.stop(this)
         }
-    }
-
-    private fun showTestDialog() {
-        val options = resources.getStringArray(R.array.test_options)
-        AlertDialog.Builder(this)
-            .setTitle(R.string.test_choose_title)
-            .setItems(options) { _, which ->
-                ensureServiceRunning()
-                when (which) {
-                    0 -> IslandBus.post(IslandEvent.TestNotification)
-                    1 -> IslandBus.post(IslandEvent.TestMusic)
-                    2 -> IslandBus.post(IslandEvent.TestTimer)
-                    3 -> IslandBus.post(IslandEvent.TestBattery)
-                }
-            }
-            .show()
     }
 
     private fun ensureServiceRunning() {

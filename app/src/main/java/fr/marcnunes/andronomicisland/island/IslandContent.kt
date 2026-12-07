@@ -13,6 +13,8 @@ sealed interface IslandContent {
 
     data object Dot : IslandContent
 
+    data object TestMenu : IslandContent
+
     data class Notification(
         val pkg: String,
         val appLabel: String,
@@ -59,6 +61,7 @@ sealed interface IslandEvent {
     data object TestMusic : IslandEvent
     data object TestTimer : IslandEvent
     data object TestBattery : IslandEvent
+    data object ShowTestMenu : IslandEvent
 }
 
 object IslandBus {
