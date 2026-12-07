@@ -38,11 +38,6 @@ sealed interface IslandContent {
     ) : IslandContent
 
     data class Clock(val text: String) : IslandContent
-
-    data class Pop(
-        val text: String,
-        val iconRes: Int? = null
-    ) : IslandContent
 }
 
 enum class IslandGesture {
@@ -62,7 +57,6 @@ sealed interface IslandEvent {
     data object TestMusic : IslandEvent
     data object TestTimer : IslandEvent
     data object TestBattery : IslandEvent
-    data object TestPop : IslandEvent
 }
 
 object IslandBus {

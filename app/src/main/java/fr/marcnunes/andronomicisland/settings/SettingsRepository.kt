@@ -98,13 +98,6 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
-    var popIslandEnabled: Boolean
-        get() = prefs.getBoolean(KEY_POP_ISLAND, true)
-        set(value) {
-            prefs.edit().putBoolean(KEY_POP_ISLAND, value).apply()
-            touch()
-        }
-
     var autoStart: Boolean
         get() = prefs.getBoolean(KEY_AUTO_START, true)
         set(value) {
@@ -127,7 +120,6 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MINI_ISLAND = "mini_island"
         private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
         private const val KEY_AUTO_START = "auto_start"
-        private const val KEY_POP_ISLAND = "pop_island"
         private const val DEFAULT_VERTICAL_OFFSET_DP = 6
         private const val DEFAULT_MINI_ISLAND_BLUR = 3f
 

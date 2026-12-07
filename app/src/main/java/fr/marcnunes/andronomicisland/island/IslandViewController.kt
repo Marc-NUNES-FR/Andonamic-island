@@ -1,7 +1,6 @@
 package fr.marcnunes.andronomicisland.island
 
 import android.annotation.SuppressLint
-import android.animation.ObjectAnimator
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
@@ -25,7 +24,6 @@ import fr.marcnunes.andronomicisland.settings.SettingsRepository
 import fr.marcnunes.andronomicisland.view.WaveView
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 class IslandViewController(
     context: Context,
@@ -50,7 +48,6 @@ class IslandViewController(
     private var downAt = 0L
 
     private var lastKey = ""
-    private var rotationAnimator: ObjectAnimator? = null
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -224,25 +221,12 @@ class IslandViewController(
                     expandedHeight()
                 )
             }
-            is IslandContent.Pop -> {
-                view.visibility = View.VISIBLE
-                bindRow(
-                    iconDrawable = content.iconRes?.let { drawable(it) },
-                    text = content.text,
-                    waveVisible = false
-                )
-                setTouchable(true)
-                animateSize(
-                    targetWidth(content.text, withIcon = content.iconRes != null, withWave = false),
-                    expandedHeight()
-                )
-                playPopAnimation()
-            }
-        }
-        when {
-            typeChanged -> fadeIn(icon, title, wave)
-            keyChanged && content !is IslandContent.Countdown &&
-                content !is IslandContent.Pop -> playJelly()
+        if (typeChanged) fadeIn(icon, title, wave)
+        if ((typeChanged || keyChanged) &&
+            content !is IslandContent.Countdown &&
+            content !is IslandContent.Clock
+        ) {
+            playSettlePop()
         }
     }
 
@@ -254,7 +238,6 @@ class IslandViewController(
         is IslandContent.Countdown -> "countdown"
         is IslandContent.Battery -> "battery:${content.percent}"
         is IslandContent.Clock -> "clock"
-        is IslandContent.Pop -> "pop:${content.text}:${content.iconRes}"
     }
 
     private fun bindRow(iconDrawable: Drawable?, text: String?, waveVisible: Boolean) {
@@ -295,69 +278,11 @@ class IslandViewController(
         heightSpring.animateToFinalPosition(targetHeightPx.coerceAtLeast(MIN_SIZE_PX.toFloat()))
     }
 
-    private fun playPopAnimation() {
-        when (Random.nextInt(5)) {
-            0 -> popScaleBounce()
-            1 -> popWiggle()
-            2 -> popSpin()
-            3 -> popHeartbeat()
-            else -> popShake()
-        }
-    }
-
-    private fun popScaleBounce() {
-        view.scaleX = 0.55f
-        view.scaleY = 0.55f
-        springView(DynamicAnimation.SCALE_X, 1f, 0.32f)
-        springView(DynamicAnimation.SCALE_Y, 1f, 0.32f)
-    }
-
-    private fun popWiggle() {
-        rotationAnimator?.cancel()
-        view.rotation = if (Random.nextBoolean()) 10f else -10f
-        SpringAnimation(view, DynamicAnimation.ROTATION, 0f).apply {
-            spring = SpringForce(0f)
-                .setDampingRatio(0.22f)
-                .setStiffness(SpringForce.STIFFNESS_MEDIUM)
-            start()
-        }
-    }
-
-    private fun popSpin() {
-        rotationAnimator?.cancel()
-        rotationAnimator = ObjectAnimator.ofFloat(view, View.ROTATION, 0f, 360f).apply {
-            duration = 650L
-            start()
-        }
-    }
-
-    private fun popHeartbeat() {
-        ObjectAnimator.ofFloat(view, View.SCALE_X, 1f, 1.25f, 1f, 1.15f, 1f).apply {
-            duration = 550L
-            start()
-        }
-        ObjectAnimator.ofFloat(view, View.SCALE_Y, 1f, 1.25f, 1f, 1.15f, 1f).apply {
-            duration = 550L
-            start()
-        }
-    }
-
-    private fun popShake() {
-        ObjectAnimator.ofFloat(
-            view,
-            View.TRANSLATION_X,
-            0f, -14f, 14f, -9f, 9f, -4f, 4f, 0f
-        ).apply {
-            duration = 450L
-            start()
-        }
-    }
-
-    private fun playJelly() {
-        view.scaleX = 1.18f
-        view.scaleY = 0.86f
-        springView(DynamicAnimation.SCALE_X, 1f, SpringForce.DAMPING_RATIO_MEDIUM_BOUNCY)
-        springView(DynamicAnimation.SCALE_Y, 1f, 0.4f)
+    private fun playSettlePop() {
+        view.scaleX = 1.09f
+        view.scaleY = 1.09f
+        springView(DynamicAnimation.SCALE_X, 1f, 0.58f)
+        springView(DynamicAnimation.SCALE_Y, 1f, 0.58f)
     }
 
     private fun springView(

@@ -40,7 +40,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnNotifications: Button
     private lateinit var switchService: SwitchMaterial
     private lateinit var switchAlways: SwitchMaterial
-    private lateinit var switchPopIsland: SwitchMaterial
     private lateinit var seekOffset: SeekBar
     private lateinit var textOffsetValue: TextView
     private lateinit var seekHorizontal: SeekBar
@@ -63,7 +62,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnTestMusic: Button
     private lateinit var btnTestTimer: Button
     private lateinit var btnTestBattery: Button
-    private lateinit var btnTestPop: Button
     private lateinit var btnStopService: Button
 
     private var suppressSwitchCallback = false
@@ -117,7 +115,6 @@ class MainActivity : AppCompatActivity() {
         btnNotifications = findViewById(R.id.btn_notifications_permission)
         switchService = findViewById(R.id.switch_service)
         switchAlways = findViewById(R.id.switch_always_visible)
-        switchPopIsland = findViewById(R.id.switch_pop_island)
         seekOffset = findViewById(R.id.seek_offset)
         textOffsetValue = findViewById(R.id.text_offset_value)
         seekHorizontal = findViewById(R.id.seek_horizontal)
@@ -140,7 +137,6 @@ class MainActivity : AppCompatActivity() {
         btnTestMusic = findViewById(R.id.btn_test_music)
         btnTestTimer = findViewById(R.id.btn_test_timer)
         btnTestBattery = findViewById(R.id.btn_test_battery)
-        btnTestPop = findViewById(R.id.btn_test_pop)
         btnStopService = findViewById(R.id.btn_stop_service)
     }
 
@@ -196,11 +192,6 @@ class MainActivity : AppCompatActivity() {
         switchAlways.isChecked = settings.alwaysShowPill
         switchAlways.setOnCheckedChangeListener { _, checked ->
             settings.alwaysShowPill = checked
-        }
-
-        switchPopIsland.isChecked = settings.popIslandEnabled
-        switchPopIsland.setOnCheckedChangeListener { _, checked ->
-            settings.popIslandEnabled = checked
         }
 
         seekOffset.max = 420
@@ -335,10 +326,6 @@ class MainActivity : AppCompatActivity() {
         btnTestBattery.setOnClickListener {
             ensureServiceRunning()
             IslandBus.post(IslandEvent.TestBattery)
-        }
-        btnTestPop.setOnClickListener {
-            ensureServiceRunning()
-            IslandBus.post(IslandEvent.TestPop)
         }
         btnStopService.setOnClickListener {
             setServiceSwitchSilently(false)

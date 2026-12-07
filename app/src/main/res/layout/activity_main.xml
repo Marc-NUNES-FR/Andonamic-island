@@ -194,12 +194,6 @@
                     android:layout_height="wrap_content"
                     android:text="@string/setting_always_visible" />
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switch_pop_island"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/setting_pop_island" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -479,13 +473,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/test_battery" />
-
-        <Button
-            android:id="@+id/btn_test_pop"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/test_pop" />
 
         <Button
             android:id="@+id/btn_stop_service"

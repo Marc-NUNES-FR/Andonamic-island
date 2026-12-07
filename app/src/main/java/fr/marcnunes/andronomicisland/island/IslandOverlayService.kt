@@ -51,10 +51,7 @@ class IslandOverlayService : Service() {
     private var battery: IslandContent.Battery? = null
     private var timeoutJob: Job? = null
     private var finishedResetJob: Job? = null
-    private var popActive = false
-    private var popIndex = 0
-    private var lastPop: IslandContent.Pop? = null
-    private var popTimeoutJob: Job? = null
+    private var pinnedModuleIndex: Int? = null
     private var clockJob: Job? = null
     private var testResetJob: Job? = null
     private var controllerReady = false
@@ -204,6 +201,7 @@ class IslandOverlayService : Service() {
         when (event) {
             is IslandEvent.NotificationPosted -> {
                 if (!settings.moduleNotifications) return
+                pinnedModuleIndex = null
                 lastNotification = event.content
                 lastNotificationAt = SystemClock.elapsedRealtime()
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
@@ -213,6 +211,7 @@ class IslandOverlayService : Service() {
             }
             is IslandEvent.Charging -> {
                 if (!settings.moduleBattery) return
+                pinnedModuleIndex = null
                 battery = IslandContent.Battery(percent = event.percent, charging = true)
             }
             IslandEvent.Unplugged -> {
@@ -250,11 +249,6 @@ class IslandOverlayService : Service() {
                 )
                 scheduleTestReset(NOTIFICATION_DISPLAY_MS) { battery = null }
             }
-            IslandEvent.TestPop -> {
-                popActive = true
-                showPop()
-                popIndex++
-            }
         }
         recompute()
     }
@@ -280,7 +274,7 @@ class IslandOverlayService : Service() {
         val timerState = TimerRepository.state.value
         val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
         val content: IslandContent = when {
-            popActive && lastPop != null -> lastPop!!
+            pinnedModuleIndex != null -> pinnedModule()
             timerActive -> IslandContent.Countdown(
                 remainingMs = TimerRepository.remainingMs.value,
                 finished = timerState is TimerRepository.State.Finished
@@ -327,31 +321,48 @@ class IslandOverlayService : Service() {
 
     private fun handleGesture(gesture: IslandGesture) {
         when (gesture) {
-            IslandGesture.Tap ->
-                if (settings.popIslandEnabled) {
-                    popActive = true
-                    popIndex = 0
-                    showPop()
-                } else {
-                    openLinkedApp(lastContent)
-                }
+            IslandGesture.Tap -> openLinkedApp(lastContent)
             IslandGesture.SwipeRight -> {
-                popActive = true
-                popIndex++
-                showPop()
+                pinnedModuleIndex = (pinnedModuleIndex ?: -1) + 1
+                recompute()
             }
             IslandGesture.SwipeLeft -> {
-                popActive = true
-                popIndex--
-                showPop()
+                pinnedModuleIndex = (pinnedModuleIndex ?: 1) - 1
+                recompute()
             }
             IslandGesture.SwipeUp -> {
-                popActive = false
-                popTimeoutJob?.cancel()
+                pinnedModuleIndex = null
                 recompute()
             }
             IslandGesture.SwipeDown -> openLinkedApp(lastContent)
         }
+    }
+
+    private fun availableModules(): List<IslandContent> {
+        val modules = mutableListOf<IslandContent>()
+        lastNotification?.let { modules.add(it) }
+        music?.let { modules.add(it) }
+        val timerState = TimerRepository.state.value
+        if (settings.moduleTimer && timerState !is TimerRepository.State.Idle) {
+            modules.add(
+                IslandContent.Countdown(
+                    remainingMs = TimerRepository.remainingMs.value,
+                    finished = timerState is TimerRepository.State.Finished
+                )
+            )
+        }
+        if (battery != null && settings.moduleBattery) battery?.let { modules.add(it) }
+        if (settings.moduleClock) modules.add(IslandContent.Clock(clockText()))
+        return modules
+    }
+
+    private fun pinnedModule(): IslandContent {
+        val modules = availableModules()
+        if (modules.isEmpty()) {
+            pinnedModuleIndex = null
+            return IslandContent.Hidden
+        }
+        return modules[Math.floorMod(pinnedModuleIndex!!, modules.size)]
     }
 
     private fun openLinkedApp(content: IslandContent) {
@@ -376,17 +387,6 @@ class IslandOverlayService : Service() {
 
     private fun randomFrom(resId: Int): String =
         resources.getStringArray(resId).random()
-
-    private fun showPop() {
-        lastPop = PopIslandCatalog.content(this, popIndex)
-        popTimeoutJob?.cancel()
-        popTimeoutJob = serviceScope.launch {
-            delay(POP_TIMEOUT_MS)
-            popActive = false
-            recompute()
-        }
-        recompute()
-    }
 
     private fun startForegroundCompat() {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
@@ -434,7 +434,6 @@ class IslandOverlayService : Service() {
         private const val ACTION_STOP = "fr.marcnunes.andronomicisland.action.STOP"
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
         private const val FINISHED_DISPLAY_MS = 10_000L
-        private const val POP_TIMEOUT_MS = 8_000L
         private const val START_DELAY_MS = 10_000L
         const val MIN_VERTICAL_OFFSET_DP = -20
         const val MAX_VERTICAL_OFFSET_DP = 400
