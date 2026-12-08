@@ -708,7 +708,7 @@ class IslandViewController(
         if (withIcon) width += dp(ICON_SIZE_DP) + dp(GAP_DP)
         if (withWave) width += dp(WAVE_WIDTH_DP) + dp(GAP_DP)
         val maxWidth = dp(MAX_WIDTH_DP) * settings.sizeScale
-        val minWidth = compactWidth() * 1.6f
+        val minWidth = compactWidth()
         return width.coerceIn(minWidth, maxWidth) * activeScale
     }
 
