@@ -73,6 +73,7 @@ enum class IslandGesture {
 
 sealed interface IslandEvent {
     data class NotificationPosted(val content: IslandContent.Notification) : IslandEvent
+    data class ApiShow(val content: IslandContent.Notification, val durationMs: Long) : IslandEvent
     data class MusicChanged(val content: IslandContent.Music?) : IslandEvent
     data class Charging(val percent: Int) : IslandEvent
     data object Unplugged : IslandEvent

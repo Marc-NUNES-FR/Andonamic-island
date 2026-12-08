@@ -45,6 +45,32 @@ service with spring animations.
 | Notification access | Read incoming notifications | In-app button → system settings |
 | `POST_NOTIFICATIONS` (Android 13+) | Foreground service notification | Runtime dialog |
 
+## 🔌 Developer API
+
+Any app can push content into the island with a broadcast. In your own app,
+declare the permission in your manifest:
+
+```xml
+<uses-permission android:name="fr.marcnunes.andronomicisland.permission.SHOW_ISLAND" />
+```
+
+Then send the intent:
+
+```kotlin
+context.sendBroadcast(
+    Intent("fr.marcnunes.andronomicisland.action.SHOW_ISLAND").apply {
+        setPackage("fr.marcnunes.andronomicisland")
+        putExtra("title", "Hello from my app")
+        putExtra("text", "Anything you want to show")
+        putExtra("pkg", "com.example.myapp")  // optional: icon + opened on tap
+        putExtra("duration_ms", 5_000L)        // optional, clamped 1000–60000
+    }
+)
+```
+
+The overlay service must be running, and the **Notifications** module
+enabled in Andronomic Island settings.
+
 ## 📱 Build
 
 ```bash
@@ -98,6 +124,8 @@ minuteur, charge — via un service au premier plan
 - **Paramètres** — position verticale, taille, modules activables un par un,
   pilule compacte permanente, mode sombre automatique, onboarding des
   permissions (superposition + accès notifications).
+- **API développeurs** — vos propres apps peuvent afficher du contenu dans
+  l'île via un broadcast (voir la section API dans la partie anglaise).
 - **Économe en batterie** — aucun module actif = pilule réduite ou masquée,
   rien n'est dessiné.
 - **Barre de statut préservée** — la pilule au repos est
@@ -108,6 +136,13 @@ minuteur, charge — via un service au premier plan
 ./gradlew assembleDebug    # APK debug
 ./gradlew assembleRelease  # APK release (non signé)
 ```
+
+🔌 **API développeurs** — depuis votre app, envoyez un broadcast
+`fr.marcnunes.andronomicisland.action.SHOW_ISLAND` (extras : `title`,
+`text`, `pkg` optionnel, `duration_ms` optionnel) après avoir déclaré
+`<uses-permission android:name="fr.marcnunes.andronomicisland.permission.SHOW_ISLAND" />`.
+L'île affiche alors titre + texte, avec l'icône de votre app et son ouverture
+au tap.
 
 ⚠️ **Play Protect bloque l'installation ?** L'APK est installé hors Play Store
 et demande des autorisations sensibles (accès aux notifications, superposition) :
@@ -140,6 +175,11 @@ temporizador y carga, mediante un servicio en primer plano
 - **Notificaciones**: icono + título, toque para abrir la app.
 - **Reproduciendo**: título, artista, portada y ondas animadas.
 - **Temporizador** con cuenta atrás y vibración.
+- **API para desarrolladores**: otras apps pueden mostrar contenido en la
+  píldora enviando el broadcast
+  `fr.marcnunes.andronomicisland.action.SHOW_ISLAND` (extras: `title`, `text`,
+  `pkg` opcional, `duration_ms` opcional) con el permiso
+  `fr.marcnunes.andronomicisland.permission.SHOW_ISLAND`.
 - **Batería**: animación + porcentaje al conectar el cargador.
 - **Ajustes**: posición, tamaño, módulos, modo oscuro automático y onboarding
   de permisos.
@@ -173,6 +213,10 @@ Feder-Animationen.
 - **Benachrichtigungen**: Symbol + Titel, Tipp öffnet die App.
 - **Aktuelle Wiedergabe**: Titel, Interpret, Cover und Wellen-Animation.
 - **Timer** mit Countdown und Vibration.
+- **Entwickler-API**: andere Apps können Inhalte über den Broadcast
+  `fr.marcnunes.andronomicisland.action.SHOW_ISLAND` (Extras: `title`, `text`,
+  optional `pkg`, `duration_ms`) mit dem
+  `fr.marcnunes.andronomicisland.permission.SHOW_ISLAND` anzeigen.
 - **Akku**: Animation + Prozent beim Anschließen des Ladegeräts.
 - **Einstellungen**: Position, Größe, Module, automatischer Dunkelmodus und
   Permission-Onboarding.

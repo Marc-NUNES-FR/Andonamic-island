@@ -51,6 +51,7 @@ class IslandOverlayService : Service() {
     private var music: IslandContent.Music? = null
     private var lastNotification: IslandContent.Notification? = null
     private var lastNotificationAt = 0L
+    private var lastNotificationDisplayMs = NOTIFICATION_DISPLAY_MS
     private var battery: IslandContent.Battery? = null
     private var timeoutJob: Job? = null
     private var finishedResetJob: Job? = null
@@ -244,7 +245,19 @@ class IslandOverlayService : Service() {
                 miniRequested = false
                 lastNotification = event.content
                 lastNotificationAt = SystemClock.elapsedRealtime()
+                lastNotificationDisplayMs = NOTIFICATION_DISPLAY_MS
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+            }
+            is IslandEvent.ApiShow -> {
+                if (!settings.moduleNotifications) return
+                pinnedModuleIndex = null
+                testMenuMode = false
+                dismissedMiniKey = null
+                miniRequested = false
+                lastNotification = event.content
+                lastNotificationAt = SystemClock.elapsedRealtime()
+                lastNotificationDisplayMs = event.durationMs
+                scheduleTimeout(event.durationMs)
             }
             is IslandEvent.SystemModeChanged -> {
                 if (!settings.moduleSystemModes) return
@@ -412,7 +425,7 @@ class IslandOverlayService : Service() {
                 finished = timerState is TimerRepository.State.Finished
             )
             music != null -> music!!
-            lastNotification != null && now - lastNotificationAt < NOTIFICATION_DISPLAY_MS ->
+            lastNotification != null && now - lastNotificationAt < lastNotificationDisplayMs ->
                 lastNotification!!
             battery != null && settings.moduleBattery -> battery!!
             settings.moduleClock -> IslandContent.Clock(clockText())
