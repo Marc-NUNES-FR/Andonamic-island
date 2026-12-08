@@ -259,7 +259,7 @@ class IslandViewController(
                 tintTorchSlider()
                 setTouchable(true)
                 animateSize(
-                    dp(ICON_SIZE_DP + GAP_DP + TORCH_SLIDER_WIDTH_DP + ROW_PADDING_DP * 2),
+                    dp(ICON_SIZE_DP + GAP_DP + TORCH_SLIDER_WIDTH_DP + ROW_PADDING_DP * 2).toFloat(),
                     expandedHeight()
                 )
             }
