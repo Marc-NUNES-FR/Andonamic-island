@@ -13,6 +13,7 @@ class BatteryWatcher(private val context: Context) {
 
     private val appContext = context.applicationContext
     private var lastPostedPercent = -1
+    private var lowBatteryAlerted = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(receiverContext: Context, intent: Intent) {
@@ -29,14 +30,24 @@ class BatteryWatcher(private val context: Context) {
                 }
                 Intent.ACTION_BATTERY_CHANGED -> {
                     val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
-                    if (plugged != 0) {
-                        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-                        if (level >= 0 && scale > 0) {
-                            val percent = level * 100 / scale
-                            if (percent in 1..100 && percent != lastPostedPercent) {
-                                lastPostedPercent = percent
-                                IslandBus.post(IslandEvent.Charging(percent))
+                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                    if (level >= 0 && scale > 0) {
+                        val percent = level * 100 / scale
+                        if (percent in 1..100) {
+                            if (plugged != 0) {
+                                lowBatteryAlerted = false
+                                if (percent != lastPostedPercent) {
+                                    lastPostedPercent = percent
+                                    IslandBus.post(IslandEvent.Charging(percent))
+                                }
+                            } else {
+                                if (percent >= LOW_BATTERY_RESET_PERCENT) {
+                                    lowBatteryAlerted = false
+                                } else if (percent <= LOW_BATTERY_PERCENT && !lowBatteryAlerted) {
+                                    lowBatteryAlerted = true
+                                    IslandBus.post(IslandEvent.LowBattery(percent))
+                                }
                             }
                         }
                     }
@@ -50,6 +61,11 @@ class BatteryWatcher(private val context: Context) {
     }
 
     private var registered = false
+
+    private companion object {
+        const val LOW_BATTERY_PERCENT = 15
+        const val LOW_BATTERY_RESET_PERCENT = 20
+    }
 
     fun start() {
         if (registered) return

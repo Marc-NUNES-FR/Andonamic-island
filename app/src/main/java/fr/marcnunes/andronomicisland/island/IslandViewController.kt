@@ -14,9 +14,11 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.content.res.ColorStateList
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
@@ -35,7 +37,8 @@ class IslandViewController(
     private val settings: SettingsRepository,
     private val onGesture: (IslandGesture) -> Unit,
     private val onTestOption: (Int) -> Unit,
-    private val onExpandMini: () -> Unit
+    private val onExpandMini: () -> Unit,
+    private val onTorchLevel: (Int) -> Unit
 ) {
 
     private val appContext = context.applicationContext
@@ -57,14 +60,25 @@ class IslandViewController(
     private val menuContainer: LinearLayout = view.findViewById(R.id.island_menu)
     private val menuClose: ImageView = view.findViewById(R.id.island_menu_close)
     private val expandBtn: ImageView = view.findViewById(R.id.island_expand)
+    private val torchSlider: SeekBar = view.findViewById(R.id.island_torch_slider)
     private val menuRows = mutableListOf<TextView>()
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
+    private var miniIslandShown = false
 
     init {
         pill.foreground = drawable(R.drawable.bg_island_highlight)
         pill.foreground?.alpha = 0
         menuClose.setOnClickListener { onTestOption(-1) }
         expandBtn.setOnClickListener { onExpandMini() }
+        torchSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) onTorchLevel(progress)
+            }
+
+            override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+
+            override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+        })
     }
 
     private var downX = 0f
@@ -162,7 +176,9 @@ class IslandViewController(
         pill.visibility = if (isMenu) View.GONE else View.VISIBLE
         menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
         menuClose.visibility = if (isMenu) View.VISIBLE else View.GONE
-        expandBtn.visibility = if (content is IslandContent.Notification) View.VISIBLE else View.GONE
+        expandBtn.visibility =
+            if (content is IslandContent.Notification && !miniIslandShown) View.VISIBLE else View.GONE
+        torchSlider.visibility = if (content is IslandContent.Torch) View.VISIBLE else View.GONE
         if (!attached) return
         val typeChanged = content::class != current::class
         val key = contentKey(content)
@@ -185,9 +201,10 @@ class IslandViewController(
                 buildMenu()
                 setTouchable(true)
                 val rows = appContext.resources.getStringArray(R.array.test_options).size + 1
+                val menuHeight = rows * dp(MENU_ROW_HEIGHT_DP) + 2 * dp(MENU_V_PADDING_DP)
                 animateSize(
-                    (dp(MENU_WIDTH_DP) * settings.sizeScale).toFloat(),
-                    ((rows * dp(MENU_ROW_HEIGHT_DP) + 2 * dp(MENU_V_PADDING_DP)) * settings.sizeScale).toFloat()
+                    menuHeight * settings.sizeScale,
+                    menuHeight * settings.sizeScale
                 )
             }
             IslandContent.Dot -> {
@@ -207,6 +224,42 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(content.text, withIcon = true, withWave = false),
+                    expandedHeight()
+                )
+            }
+            is IslandContent.SystemMode -> {
+                view.visibility = View.VISIBLE
+                bindRow(
+                    iconDrawable = drawable(
+                        when (content.kind) {
+                            SystemModeKind.DND -> R.drawable.ic_dnd
+                            SystemModeKind.SILENT -> R.drawable.ic_mute
+                            SystemModeKind.AIRPLANE -> R.drawable.ic_airplane
+                        }
+                    ),
+                    text = content.label,
+                    waveVisible = false
+                )
+                setTouchable(true)
+                animateSize(
+                    targetWidth(content.label, withIcon = true, withWave = false),
+                    expandedHeight()
+                )
+            }
+            is IslandContent.Torch -> {
+                view.visibility = View.VISIBLE
+                bindRow(
+                    iconDrawable = drawable(R.drawable.ic_torch),
+                    text = null,
+                    waveVisible = false
+                )
+                torchSlider.max = content.maxLevel
+                torchSlider.progress = content.level
+                tintTorchSlider()
+                setTouchable(true)
+                animateSize(
+                    dp(ICON_SIZE_DP + GAP_DP + TORCH_SLIDER_WIDTH_DP + ROW_PADDING_DP * 2) *
+                        activeScale,
                     expandedHeight()
                 )
             }
@@ -340,6 +393,22 @@ class IslandViewController(
         is IslandContent.Countdown -> "countdown"
         is IslandContent.Battery -> "battery:${content.percent}"
         is IslandContent.Clock -> "clock"
+        is IslandContent.SystemMode -> "system:${content.kind}:${content.active}"
+        is IslandContent.Torch -> "torch:${content.on}:${content.level}"
+    }
+
+    fun setMiniIslandShown(shown: Boolean) {
+        miniIslandShown = shown
+        if (current is IslandContent.Notification) {
+            expandBtn.visibility = if (shown) View.GONE else View.VISIBLE
+        }
+    }
+
+    private fun tintTorchSlider() {
+        val list = ColorStateList.valueOf(contentColorInt)
+        torchSlider.thumbTintList = list
+        torchSlider.progressTintList = list
+        torchSlider.progressBackgroundTintList = list
     }
 
     private fun bindRow(iconDrawable: Drawable?, text: String?, waveVisible: Boolean) {
@@ -439,6 +508,7 @@ class IslandViewController(
         )
         menuClose.setColorFilter(contentColor)
         expandBtn.setColorFilter(contentColor)
+        if (torchSlider.visibility == View.VISIBLE) tintTorchSlider()
         menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
         icon.setColorFilter(contentColor)
@@ -610,7 +680,7 @@ class IslandViewController(
         const val COMPACT_HEIGHT_DP = 30
         const val EXPANDED_HEIGHT_DP = 50
         const val DOT_SIZE_DP = 16
-        const val MENU_WIDTH_DP = 190
+        const val TORCH_SLIDER_WIDTH_DP = 140
         const val MENU_ROW_HEIGHT_DP = 36
         const val MENU_V_PADDING_DP = 8
         const val EXPAND_BUTTON_EXTRA_DP = 26

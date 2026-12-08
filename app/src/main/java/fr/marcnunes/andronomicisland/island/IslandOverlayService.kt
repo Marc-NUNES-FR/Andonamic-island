@@ -21,6 +21,8 @@ import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.battery.BatteryWatcher
 import fr.marcnunes.andronomicisland.media.MediaSessionWatcher
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
+import fr.marcnunes.andronomicisland.system.SystemModesWatcher
+import fr.marcnunes.andronomicisland.torch.TorchWatcher
 import fr.marcnunes.andronomicisland.timer.TimerRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +62,13 @@ class IslandOverlayService : Service() {
     private var testMenuMode = false
     private var dismissedMiniKey: String? = null
     private var miniRequested = false
+    private var systemMode: IslandContent.SystemMode? = null
+    private var systemModeJob: Job? = null
+    private var batteryAlertJob: Job? = null
+    private var torch: IslandContent.Torch? = null
+    private var torchLevel = 1
+    private var systemModesWatcher: SystemModesWatcher? = null
+    private var torchWatcher: TorchWatcher? = null
     private var tapCount = 0
     private var tapSettleJob: Job? = null
 
@@ -80,7 +89,8 @@ class IslandOverlayService : Service() {
             settings = settings,
             onGesture = ::handleGesture,
             onTestOption = ::onTestOptionPicked,
-            onExpandMini = ::expandMiniIsland
+            onExpandMini = ::expandMiniIsland,
+            onTorchLevel = ::onTorchLevelChanged
         )
         miniIsland = MiniIslandViewController(
             context = this,
@@ -92,6 +102,8 @@ class IslandOverlayService : Service() {
 
         mediaWatcher = MediaSessionWatcher(this).also { it.start() }
         batteryWatcher = BatteryWatcher(this).also { it.start() }
+        systemModesWatcher = SystemModesWatcher(this).also { it.start() }
+        torchWatcher = TorchWatcher(this).also { it.start() }
 
         serviceScope.launch {
             IslandBus.events.collect { onEvent(it) }
@@ -131,6 +143,12 @@ class IslandOverlayService : Service() {
     override fun onDestroy() {
         mediaWatcher?.stop()
         batteryWatcher?.stop()
+        systemModesWatcher?.stop()
+        torchWatcher?.stop()
+        systemModeJob?.cancel()
+        systemModeJob = null
+        batteryAlertJob?.cancel()
+        batteryAlertJob = null
         clockJob?.cancel()
         clockJob = null
         testResetJob?.cancel()
@@ -227,6 +245,51 @@ class IslandOverlayService : Service() {
                 lastNotification = event.content
                 lastNotificationAt = SystemClock.elapsedRealtime()
                 scheduleTimeout(NOTIFICATION_DISPLAY_MS)
+            }
+            is IslandEvent.SystemModeChanged -> {
+                if (!settings.moduleSystemModes) return
+                pinnedModuleIndex = null
+                testMenuMode = false
+                systemMode = event.content
+                systemModeJob?.cancel()
+                systemModeJob = serviceScope.launch {
+                    delay(SYSTEM_MODE_DISPLAY_MS)
+                    systemMode = null
+                    recompute()
+                }
+                recompute()
+            }
+            is IslandEvent.LowBattery -> {
+                if (!settings.moduleBattery) return
+                pinnedModuleIndex = null
+                battery = IslandContent.Battery(
+                    percent = event.percent,
+                    charging = false,
+                    alert = true
+                )
+                batteryAlertJob?.cancel()
+                batteryAlertJob = serviceScope.launch {
+                    delay(BATTERY_ALERT_DISPLAY_MS)
+                    if (battery?.alert == true) {
+                        battery = null
+                        recompute()
+                    }
+                }
+                recompute()
+            }
+            is IslandEvent.TorchChanged -> {
+                if (!settings.moduleTorch) return
+                pinnedModuleIndex = null
+                torch = if (event.on) {
+                    IslandContent.Torch(
+                        on = true,
+                        level = torchLevel.coerceAtLeast(1),
+                        maxLevel = torchWatcher?.maxLevel ?: 1
+                    )
+                } else {
+                    null
+                }
+                recompute()
             }
             is IslandEvent.MusicChanged -> {
                 music = event.content?.takeIf { settings.moduleMusic }
@@ -341,6 +404,8 @@ class IslandOverlayService : Service() {
         val content: IslandContent = when {
             testMenuMode -> IslandContent.TestMenu
             dotMode -> IslandContent.Dot
+            systemMode != null -> systemMode!!
+            torch != null -> torch!!
             pinnedModuleIndex != null -> pinnedModule()
             timerActive -> IslandContent.Countdown(
                 remainingMs = TimerRepository.remainingMs.value,
@@ -361,17 +426,32 @@ class IslandOverlayService : Service() {
 
     private fun updateMiniIsland(content: IslandContent) {
         val mini = miniIsland ?: return
-        if ((settings.miniIslandEnabled || miniRequested) &&
+        val showMini = (settings.miniIslandEnabled || miniRequested) &&
             content is IslandContent.Notification &&
             content.key != dismissedMiniKey
-        ) {
+        if (showMini) {
+            val notification = content as IslandContent.Notification
             mini.show(
-                titleText = content.title,
-                contentText = content.text.ifEmpty { content.appLabel }
+                titleText = notification.title,
+                contentText = notification.text.ifEmpty { notification.appLabel }
             )
         } else {
             mini.hide()
         }
+        controller?.setMiniIslandShown(showMini)
+    }
+
+    private fun onTorchLevelChanged(level: Int) {
+        torchLevel = level
+        val watcher = torchWatcher ?: return
+        torch = if (level <= 0) {
+            watcher.setLevel(0)
+            null
+        } else {
+            IslandContent.Torch(on = true, level = level, maxLevel = watcher.maxLevel)
+        }
+        if (level > 0) watcher.setLevel(level)
+        recompute()
     }
 
     private fun expandMiniIsland() {
@@ -552,6 +632,8 @@ class IslandOverlayService : Service() {
         private const val FINISHED_DISPLAY_MS = 10_000L
         private const val MULTI_TAP_WINDOW_MS = 400L
         private const val TEST_DISPLAY_MS = 15_000L
+        private const val SYSTEM_MODE_DISPLAY_MS = 3_500L
+        private const val BATTERY_ALERT_DISPLAY_MS = 3_500L
         private const val START_DELAY_MS = 10_000L
         const val MIN_VERTICAL_OFFSET_DP = -20
         const val MAX_VERTICAL_OFFSET_DP = 400

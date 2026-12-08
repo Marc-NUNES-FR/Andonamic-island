@@ -101,4 +101,12 @@
     <string name="tile_dot">Dot</string>
     <string name="mini_close">Close</string>
     <string name="mini_expand">Show notification in mini island</string>
+    <string name="module_system">System modes (DND, silent, airplane)</string>
+    <string name="module_torch">Flashlight control</string>
+    <string name="system_dnd_on">Do not disturb on</string>
+    <string name="system_dnd_off">Do not disturb off</string>
+    <string name="system_silent_on">Silent mode on</string>
+    <string name="system_silent_off">Silent mode off</string>
+    <string name="system_airplane_on">Airplane mode on</string>
+    <string name="system_airplane_off">Airplane mode off</string>
 </resources>

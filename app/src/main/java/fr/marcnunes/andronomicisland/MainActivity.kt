@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchModuleTimer: SwitchMaterial
     private lateinit var switchModuleBattery: SwitchMaterial
     private lateinit var switchModuleClock: SwitchMaterial
+    private lateinit var switchModuleSystem: SwitchMaterial
+    private lateinit var switchModuleTorch: SwitchMaterial
     private lateinit var switchMiniIsland: SwitchMaterial
     private lateinit var seekMiniBlur: SeekBar
     private lateinit var textMiniBlurValue: TextView
@@ -123,6 +125,8 @@ class MainActivity : AppCompatActivity() {
         switchModuleTimer = findViewById(R.id.switch_module_timer)
         switchModuleBattery = findViewById(R.id.switch_module_battery)
         switchModuleClock = findViewById(R.id.switch_module_clock)
+        switchModuleSystem = findViewById(R.id.switch_module_system)
+        switchModuleTorch = findViewById(R.id.switch_module_torch)
         switchMiniIsland = findViewById(R.id.switch_mini_island)
         seekMiniBlur = findViewById(R.id.seek_mini_blur)
         textMiniBlurValue = findViewById(R.id.text_mini_blur_value)
@@ -252,6 +256,14 @@ class MainActivity : AppCompatActivity() {
         switchModuleClock.isChecked = settings.moduleClock
         switchModuleClock.setOnCheckedChangeListener { _, checked ->
             settings.moduleClock = checked
+        }
+        switchModuleSystem.isChecked = settings.moduleSystemModes
+        switchModuleSystem.setOnCheckedChangeListener { _, checked ->
+            settings.moduleSystemModes = checked
+        }
+        switchModuleTorch.isChecked = settings.moduleTorch
+        switchModuleTorch.setOnCheckedChangeListener { _, checked ->
+            settings.moduleTorch = checked
         }
 
         switchMiniIsland.isChecked = settings.miniIslandEnabled

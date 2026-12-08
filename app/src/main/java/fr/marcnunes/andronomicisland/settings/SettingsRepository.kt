@@ -84,6 +84,20 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
+    var moduleSystemModes: Boolean
+        get() = prefs.getBoolean(KEY_MODULE_SYSTEM, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_MODULE_SYSTEM, value).apply()
+            touch()
+        }
+
+    var moduleTorch: Boolean
+        get() = prefs.getBoolean(KEY_MODULE_TORCH, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_MODULE_TORCH, value).apply()
+            touch()
+        }
+
     var miniIslandEnabled: Boolean
         get() = prefs.getBoolean(KEY_MINI_ISLAND, false)
         set(value) {
@@ -159,6 +173,8 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MODULE_TIMER = "module_timer"
         private const val KEY_MODULE_BATTERY = "module_battery"
         private const val KEY_MODULE_CLOCK = "module_clock"
+        private const val KEY_MODULE_SYSTEM = "module_system"
+        private const val KEY_MODULE_TORCH = "module_torch"
         private const val KEY_MINI_ISLAND = "mini_island"
         private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
         private const val KEY_AUTO_START = "auto_start"

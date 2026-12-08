@@ -38,10 +38,29 @@ sealed interface IslandContent {
 
     data class Battery(
         val percent: Int,
-        val charging: Boolean
+        val charging: Boolean,
+        val alert: Boolean = false
     ) : IslandContent
 
     data class Clock(val text: String) : IslandContent
+
+    data class SystemMode(
+        val kind: SystemModeKind,
+        val label: String,
+        val active: Boolean
+    ) : IslandContent
+
+    data class Torch(
+        val on: Boolean,
+        val level: Int,
+        val maxLevel: Int
+    ) : IslandContent
+}
+
+enum class SystemModeKind {
+    DND,
+    SILENT,
+    AIRPLANE
 }
 
 enum class IslandGesture {
@@ -62,6 +81,9 @@ sealed interface IslandEvent {
     data object TestTimer : IslandEvent
     data object TestBattery : IslandEvent
     data object ShowTestMenu : IslandEvent
+    data class SystemModeChanged(val content: IslandContent.SystemMode) : IslandEvent
+    data class LowBattery(val percent: Int) : IslandEvent
+    data class TorchChanged(val on: Boolean) : IslandEvent
 }
 
 object IslandBus {

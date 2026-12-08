@@ -4,11 +4,24 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import fr.marcnunes.andronomicisland.island.IslandBus
+import fr.marcnunes.andronomicisland.system.SystemModesWatcher
 import fr.marcnunes.andronomicisland.island.IslandContent
 import fr.marcnunes.andronomicisland.island.IslandEvent
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
 
 class IslandNotificationListener : NotificationListenerService() {
+
+    private val systemModes = SystemModesWatcher(this)
+    private var firstFilterCallback = true
+
+    override fun onInterruptionFilterChanged(currentFilter: Int) {
+        super.onInterruptionFilterChanged(currentFilter)
+        if (firstFilterCallback) {
+            firstFilterCallback = false
+            return
+        }
+        systemModes.onInterruptionFilterChanged(currentFilter)
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val settings = SettingsRepository.get(applicationContext)
