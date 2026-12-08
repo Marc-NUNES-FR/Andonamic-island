@@ -493,12 +493,22 @@ class IslandOverlayService : Service() {
         when (gesture) {
             IslandGesture.Tap -> openLinkedApp(lastContent)
             IslandGesture.SwipeRight -> {
-                pinnedModuleIndex = (pinnedModuleIndex ?: -1) + 1
-                recompute()
+                val modules = availableModules()
+                if (modules.isNotEmpty()) {
+                    val start = pinnedModuleIndex
+                        ?: modules.indexOf(lastContent).coerceAtLeast(-1)
+                    pinnedModuleIndex = start + 1
+                    recompute()
+                }
             }
             IslandGesture.SwipeLeft -> {
-                pinnedModuleIndex = (pinnedModuleIndex ?: 1) - 1
-                recompute()
+                val modules = availableModules()
+                if (modules.isNotEmpty()) {
+                    val start = pinnedModuleIndex
+                        ?: modules.indexOf(lastContent).coerceAtLeast(0)
+                    pinnedModuleIndex = start - 1
+                    recompute()
+                }
             }
             IslandGesture.SwipeUp -> enterDotMode()
             IslandGesture.SwipeDown -> openLinkedApp(lastContent)

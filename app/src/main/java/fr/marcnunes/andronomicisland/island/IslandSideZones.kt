@@ -20,7 +20,7 @@ class IslandSideZones(
     private val appContext = context.applicationContext
     private val density = context.resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private val swipeThreshold = (touchSlop * 2f).coerceAtLeast(SIDE_WIDTH_DP * density)
+    private val swipeThreshold = touchSlop * 2f
 
     private val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -155,7 +155,7 @@ class IslandSideZones(
     }
 
     companion object {
-        const val SIDE_WIDTH_DP = 16
+        const val SIDE_WIDTH_DP = 24
         const val MIN_HEIGHT_DP = 10
     }
 }

@@ -582,7 +582,7 @@ class IslandViewController(
                     val emit = when (current) {
                         is IslandContent.Dot ->
                             gesture == IslandGesture.Tap || gesture == IslandGesture.SwipeDown
-                        is IslandContent.Notification -> gesture == IslandGesture.Tap
+                        is IslandContent.Notification -> true
                         else -> false
                     }
                     if (emit) onGesture(gesture)
