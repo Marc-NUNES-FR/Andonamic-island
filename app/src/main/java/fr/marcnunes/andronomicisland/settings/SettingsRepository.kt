@@ -113,7 +113,7 @@ class SettingsRepository private constructor(context: Context) {
         }
 
     var miniIslandBlurEnabled: Boolean
-        get() = prefs.getBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, true)
+        get() = prefs.getBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, false)
         set(value) {
             prefs.edit().putBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, value).apply()
             touch()
