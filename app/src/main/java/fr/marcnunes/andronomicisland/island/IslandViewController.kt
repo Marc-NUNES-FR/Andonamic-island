@@ -18,6 +18,7 @@ import android.content.res.ColorStateList
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -37,7 +38,6 @@ class IslandViewController(
     private val settings: SettingsRepository,
     private val onGesture: (IslandGesture) -> Unit,
     private val onTestOption: (Int) -> Unit,
-    private val onExpandMini: () -> Unit,
     private val onTorchLevel: (Int) -> Unit
 ) {
 
@@ -59,7 +59,7 @@ class IslandViewController(
     private val glass: LiquidGlassView = view.findViewById(R.id.island_glass)
     private val menuContainer: LinearLayout = view.findViewById(R.id.island_menu)
     private val menuClose: ImageView = view.findViewById(R.id.island_menu_close)
-    private val expandBtn: ImageView = view.findViewById(R.id.island_expand)
+    private val progressBar: ProgressBar = view.findViewById(R.id.island_progress)
     private val torchSlider: SeekBar = view.findViewById(R.id.island_torch_slider)
     private val menuRows = mutableListOf<TextView>()
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
@@ -70,7 +70,6 @@ class IslandViewController(
         pill.foreground = drawable(R.drawable.bg_island_highlight)
         pill.foreground?.alpha = 0
         menuClose.setOnClickListener { onTestOption(-1) }
-        expandBtn.setOnClickListener { onExpandMini() }
         torchSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser) onTorchLevel(progress)
@@ -180,13 +179,10 @@ class IslandViewController(
         pill.visibility = if (isMenu) View.GONE else View.VISIBLE
         menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
         menuClose.visibility = if (isMenu) View.VISIBLE else View.GONE
-        expandBtn.visibility =
-            if (content is IslandContent.Notification && !miniIslandShown) View.VISIBLE else View.GONE
         torchSlider.visibility = if (content is IslandContent.Torch) View.VISIBLE else View.GONE
         if (!attached) return
         val typeChanged = content::class != current::class
         val key = contentKey(content)
-        val keyChanged = key != lastKey
         current = content
         lastKey = key
         when (content) {
@@ -273,6 +269,13 @@ class IslandViewController(
             is IslandContent.Notification -> {
                 view.visibility = View.VISIBLE
                 val display = content.title
+                val hasProgress = content.progress in 0..100
+                progressBar.visibility = if (hasProgress) View.VISIBLE else View.GONE
+                if (hasProgress) {
+                    progressBar.max = 100
+                    progressBar.progress = content.progress
+                    tintProgressBar()
+                }
                 bindRow(
                     iconDrawable = content.icon ?: drawable(R.drawable.ic_bell),
                     text = display,
@@ -281,7 +284,7 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(display, withIcon = true, withWave = false) +
-                        dp(EXPAND_BUTTON_EXTRA_DP),
+                        (if (hasProgress) dp(PROGRESS_WIDTH_DP + GAP_DP) else 0f),
                     expandedHeight()
                 )
             }
@@ -348,7 +351,7 @@ class IslandViewController(
         )
         updateSideZones()
         if (typeChanged) fadeIn(icon, title, wave)
-        if ((typeChanged || keyChanged) &&
+        if (typeChanged &&
             content !is IslandContent.Countdown &&
             content !is IslandContent.Clock
         ) {
@@ -417,9 +420,12 @@ class IslandViewController(
 
     fun setMiniIslandShown(shown: Boolean) {
         miniIslandShown = shown
-        if (current is IslandContent.Notification) {
-            expandBtn.visibility = if (shown) View.GONE else View.VISIBLE
-        }
+    }
+
+    private fun tintProgressBar() {
+        val list = ColorStateList.valueOf(contentColorInt)
+        progressBar.progressTintList = list
+        progressBar.progressBackgroundTintList = list
     }
 
     private fun tintTorchSlider() {
@@ -438,6 +444,10 @@ class IslandViewController(
             icon.visibility = View.GONE
         }
         if (text != null) {
+            if (title.visibility == View.VISIBLE && title.text?.toString() != text) {
+                title.alpha = 0.35f
+                title.animate().alpha(1f).setDuration(180L).start()
+            }
             title.text = text
             title.visibility = View.VISIBLE
         } else {
@@ -525,7 +535,7 @@ class IslandViewController(
             if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
         )
         menuClose.setColorFilter(contentColor)
-        expandBtn.setColorFilter(contentColor)
+        if (progressBar.visibility == View.VISIBLE) tintProgressBar()
         if (torchSlider.visibility == View.VISIBLE) tintTorchSlider()
         menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
@@ -605,8 +615,11 @@ class IslandViewController(
         val ady = abs(dy)
         val quickTap = adx < touchSlop && ady < touchSlop &&
             SystemClock.elapsedRealtime() - downAt < TAP_TIMEOUT_MS
+        val longPress = adx < touchSlop && ady < touchSlop &&
+            SystemClock.elapsedRealtime() - downAt >= LONG_PRESS_TIMEOUT_MS
         return when {
             quickTap -> IslandGesture.Tap
+            longPress -> IslandGesture.LongPress
             adx >= ady && dx > 0f -> IslandGesture.SwipeRight
             adx >= ady -> IslandGesture.SwipeLeft
             dy < 0f -> IslandGesture.SwipeUp
@@ -720,7 +733,7 @@ class IslandViewController(
         const val TORCH_SLIDER_WIDTH_DP = 140
         const val MENU_ROW_HEIGHT_DP = 36
         const val MENU_V_PADDING_DP = 8
-        const val EXPAND_BUTTON_EXTRA_DP = 26
+        const val PROGRESS_WIDTH_DP = 56
         const val MAX_WIDTH_DP = 250
         private val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
         private val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()
@@ -729,6 +742,7 @@ class IslandViewController(
         const val WAVE_WIDTH_DP = 22
         const val GAP_DP = 8
         const val TAP_TIMEOUT_MS = 400L
+        const val LONG_PRESS_TIMEOUT_MS = 500L
         const val PRESS_SCALE_X = 1.06f
         const val PRESS_SCALE_Y = 1.03f
         const val LEAN_FACTOR = 0.12f

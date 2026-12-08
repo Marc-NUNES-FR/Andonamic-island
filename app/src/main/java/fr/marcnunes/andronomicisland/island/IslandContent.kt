@@ -21,7 +21,8 @@ sealed interface IslandContent {
         val title: String,
         val text: String,
         val icon: Drawable?,
-        val key: String
+        val key: String,
+        val progress: Int = -1
     ) : IslandContent
 
     data class Music(
@@ -65,6 +66,7 @@ enum class SystemModeKind {
 
 enum class IslandGesture {
     Tap,
+    LongPress,
     SwipeLeft,
     SwipeRight,
     SwipeUp,

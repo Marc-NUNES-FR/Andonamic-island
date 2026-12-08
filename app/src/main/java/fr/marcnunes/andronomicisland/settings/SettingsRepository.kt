@@ -112,6 +112,13 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
+    var miniIslandBlurEnabled: Boolean
+        get() = prefs.getBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, value).apply()
+            touch()
+        }
+
     var scaleNotification: Float
         get() = prefs.getFloat(KEY_SCALE_NOTIFICATION, 1f)
         set(value) {
@@ -177,6 +184,7 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MODULE_TORCH = "module_torch"
         private const val KEY_MINI_ISLAND = "mini_island"
         private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
+        private const val KEY_MINI_ISLAND_BLUR_ENABLED = "mini_island_blur_enabled"
         private const val KEY_AUTO_START = "auto_start"
         private const val KEY_SCALE_NOTIFICATION = "scale_notification"
         private const val KEY_SCALE_MUSIC = "scale_music"

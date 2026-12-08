@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchModuleSystem: SwitchMaterial
     private lateinit var switchModuleTorch: SwitchMaterial
     private lateinit var switchMiniIsland: SwitchMaterial
+    private lateinit var switchMiniBlurEnabled: SwitchMaterial
     private lateinit var seekMiniBlur: SeekBar
     private lateinit var textMiniBlurValue: TextView
     private lateinit var pickerMinutes: NumberPicker
@@ -128,6 +129,7 @@ class MainActivity : AppCompatActivity() {
         switchModuleSystem = findViewById(R.id.switch_module_system)
         switchModuleTorch = findViewById(R.id.switch_module_torch)
         switchMiniIsland = findViewById(R.id.switch_mini_island)
+        switchMiniBlurEnabled = findViewById(R.id.switch_mini_blur_enabled)
         seekMiniBlur = findViewById(R.id.seek_mini_blur)
         textMiniBlurValue = findViewById(R.id.text_mini_blur_value)
         pickerMinutes = findViewById(R.id.picker_minutes)
@@ -289,6 +291,11 @@ class MainActivity : AppCompatActivity() {
         switchMiniIsland.isChecked = settings.miniIslandEnabled
         switchMiniIsland.setOnCheckedChangeListener { _, checked ->
             settings.miniIslandEnabled = checked
+        }
+
+        switchMiniBlurEnabled.isChecked = settings.miniIslandBlurEnabled
+        switchMiniBlurEnabled.setOnCheckedChangeListener { _, checked ->
+            settings.miniIslandBlurEnabled = checked
         }
 
         seekMiniBlur.max = 10_000

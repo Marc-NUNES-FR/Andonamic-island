@@ -90,7 +90,6 @@ class IslandOverlayService : Service() {
             settings = settings,
             onGesture = ::handleGesture,
             onTestOption = ::onTestOptionPicked,
-            onExpandMini = ::expandMiniIsland,
             onTorchLevel = ::onTorchLevelChanged
         )
         miniIsland = MiniIslandViewController(
@@ -505,6 +504,7 @@ class IslandOverlayService : Service() {
         }
         when (gesture) {
             IslandGesture.Tap -> openLinkedApp(lastContent)
+            IslandGesture.LongPress -> expandMiniIsland()
             IslandGesture.SwipeRight -> {
                 val modules = availableModules()
                 if (modules.isNotEmpty()) {

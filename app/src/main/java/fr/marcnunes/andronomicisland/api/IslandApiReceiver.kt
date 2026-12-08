@@ -29,6 +29,8 @@ class IslandApiReceiver : BroadcastReceiver() {
         val durationMs = intent.getLongExtra(IslandApi.EXTRA_DURATION_MS, IslandApi.DEFAULT_DURATION_MS)
             .coerceIn(IslandApi.MIN_DURATION_MS, IslandApi.MAX_DURATION_MS)
 
+        val progress = intent.getIntExtra(IslandApi.EXTRA_PROGRESS, -1).coerceIn(-1, 100)
+
         IslandBus.post(
             IslandEvent.ApiShow(
                 content = IslandContent.Notification(
@@ -37,7 +39,8 @@ class IslandApiReceiver : BroadcastReceiver() {
                     title = title,
                     text = text,
                     icon = icon,
-                    key = "api-${System.currentTimeMillis()}"
+                    key = "api-${System.currentTimeMillis()}",
+                    progress = progress
                 ),
                 durationMs = durationMs
             )

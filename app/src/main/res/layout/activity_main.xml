@@ -530,6 +530,12 @@
                     android:text="@string/mini_island_blur"
                     android:textAppearance="?attr/textAppearanceBodyMedium" />
 
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switch_mini_blur_enabled"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mini_island_blur_enabled" />
+
                 <SeekBar
                     android:id="@+id/seek_mini_blur"
                     android:layout_width="match_parent"

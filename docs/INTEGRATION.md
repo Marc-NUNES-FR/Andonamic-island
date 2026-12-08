@@ -84,6 +84,7 @@ context.sendBroadcast(
 | `text`        | String | oui*        | Ligne de détail (salle, temps restant, état…)             |
 | `pkg`         | String | non         | Package de votre app : icône affichée + ouverture au tap  |
 | `duration_ms` | Long   | non         | Durée d'affichage, bornée entre 1 000 et 60 000 ms (déf. 5 000) |
+| `progress`    | Int    | non         | Progression 0–100 affichée en barre dans la pilule ; absent ou négatif = pas de barre |
 
 \* au moins un des deux (`title` ou `text`) doit être non vide.
 
@@ -92,6 +93,12 @@ Comportement à connaître :
 - L'affichage est **transitoire** : la pilule apparaît puis se replie après
   `duration_ms` (60 s maximum). En dehors des affichages, la pilule reste
   discrète et non tactile.
+- **Mise à jour fluide** : ré-émettre un broadcast pendant qu'un affichage
+  est en cours met la pilule à jour **en place** (crossfade du texte,
+  ressort de largeur, barre de progression animée) au lieu de rejouer
+  l'animation d'apparition — idéal pour les activités « vivantes »
+  (navigation, téléchargement, chrono…) : émettez à chaque tick avec
+  `duration_ms` légèrement supérieur à l'intervalle.
 - `pkg` est fortement recommandé : il fournit l'icône de votre app et permet
   d'ouvrir celle-ci au tap sur la pilule.
 - L'Island doit être en cours d'exécution ; si l'app a été forcée à l'arrêt,
@@ -134,8 +141,13 @@ dans la PR d'intégration.
    broadcast shown in section 3.
 3. Extras: `title`, `text` (at least one required), `pkg` (optional: your
    package name, gives icon + tap-to-open), `duration_ms` (optional, clamped
-   1 000–60 000 ms, default 5 000).
-4. The display is transient (max 60 s); the pill stays idle otherwise. The
+   1 000–60 000 ms, default 5 000), `progress` (optional Int 0–100, shows a
+   progress bar in the pill).
+4. The display is transient (max 60 s); the pill stays idle otherwise.
+   Re-broadcasting while a display is live updates the pill **in place**
+   (text crossfade + width spring + progress bar) instead of replaying the
+   appear animation — perfect for live activities: emit every tick with
+   `duration_ms` slightly above the interval. The
    overlay service must be running with the **Notifications** module enabled.
 5. Position sliders in the Island settings scale with the device screen
    (±25 % of height in dp vertically, ±25 % of width in px horizontally) and

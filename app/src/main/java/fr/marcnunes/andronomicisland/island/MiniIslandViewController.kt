@@ -1,17 +1,21 @@
 package fr.marcnunes.andronomicisland.island
 
+import android.annotation.SuppressLint
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
 import fr.marcnunes.andronomicisland.view.BlurredTextView
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class MiniIslandViewController(
@@ -24,13 +28,14 @@ class MiniIslandViewController(
 
     private val appContext = context.applicationContext
     private val density = context.resources.displayMetrics.density
+    private val touchSlop = ViewConfiguration.get(appContext).scaledTouchSlop
+    private val swipeThreshold = touchSlop * 2f
 
     private val view: View =
         LayoutInflater.from(appContext).inflate(R.layout.view_mini_island, null, false)
     private val pill: LinearLayout = view.findViewById(R.id.mini_pill)
     private val title: TextView = view.findViewById(R.id.mini_title)
     private val text: BlurredTextView = view.findViewById(R.id.mini_text)
-    private val close: ImageView = view.findViewById(R.id.mini_close)
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -51,10 +56,38 @@ class MiniIslandViewController(
     }
 
     private var attached = false
+    private var downX = 0f
+    private var downY = 0f
+    private var downAt = 0L
 
     init {
-        pill.setOnClickListener { onClick() }
-        close.setOnClickListener { onDismiss() }
+        installTouch()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun installTouch() {
+        pill.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    downAt = SystemClock.elapsedRealtime()
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    val duration = SystemClock.elapsedRealtime() - downAt
+                    when {
+                        abs(dy) >= swipeThreshold && abs(dy) > abs(dx) -> onDismiss()
+                        abs(dx) < touchSlop && abs(dy) < touchSlop &&
+                            duration < TAP_TIMEOUT_MS -> onClick()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     fun show(titleText: String?, contentText: String?) {
@@ -69,7 +102,6 @@ class MiniIslandViewController(
         text.visibility = if (contentText.isNullOrEmpty()) View.GONE else View.VISIBLE
         text.text = contentText
         applyBlur()
-        close.visibility = if (titleText.isNullOrEmpty()) View.GONE else View.VISIBLE
         view.visibility = View.VISIBLE
         relayout()
     }
@@ -86,7 +118,6 @@ class MiniIslandViewController(
         val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
         title.setTextColor(contentColor)
         text.setTextColor(contentColor)
-        close.setColorFilter(contentColor)
     }
 
     fun applySettings() {
@@ -112,7 +143,8 @@ class MiniIslandViewController(
     }
 
     private fun applyBlur() {
-        text.blurRadiusPx = settings.miniIslandBlur * density
+        text.blurRadiusPx =
+            if (settings.miniIslandBlurEnabled) settings.miniIslandBlur * density else 0f
     }
 
     private fun miniY(): Int {
@@ -130,6 +162,7 @@ class MiniIslandViewController(
     private companion object {
         const val MAIN_EXPANDED_HEIGHT_DP = 50
         const val GAP_DP = 10
+        const val TAP_TIMEOUT_MS = 300L
         val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
         val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()
     }
