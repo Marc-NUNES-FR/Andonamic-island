@@ -53,7 +53,7 @@ object IslandApi {
             addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
         }
 
-        return runCatching { context.sendBroadcast(intent) }.getOrDefault(false)
+        return runCatching { context.sendBroadcast(intent) }.isSuccess
     }
 
     /** Indique si Andronomic Island est installée sur l'appareil. */
