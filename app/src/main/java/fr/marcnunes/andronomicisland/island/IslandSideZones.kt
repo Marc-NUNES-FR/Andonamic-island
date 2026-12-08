@@ -132,7 +132,8 @@ class IslandSideZones(
     ) {
         if (!attached) return
         val stripWidth = (SIDE_WIDTH_DP * density).roundToInt()
-        val stripHeight = (windowHeight - 2 * overscanV).coerceAtLeast(1)
+        val stripHeight = (windowHeight - 2 * overscanV)
+            .coerceAtLeast((MIN_HEIGHT_DP * density).roundToInt())
         val pillWidth = windowWidth - 2 * overscanH
         leftParams.x = xOffset - windowWidth / 2 + overscanH + stripWidth / 2
         rightParams.x = xOffset + windowWidth / 2 - overscanH - stripWidth / 2
@@ -155,5 +156,6 @@ class IslandSideZones(
 
     companion object {
         const val SIDE_WIDTH_DP = 16
+        const val MIN_HEIGHT_DP = 10
     }
 }
