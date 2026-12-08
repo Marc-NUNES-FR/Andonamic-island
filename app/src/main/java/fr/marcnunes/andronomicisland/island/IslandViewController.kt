@@ -232,9 +232,12 @@ class IslandViewController(
                 bindRow(
                     iconDrawable = drawable(
                         when (content.kind) {
-                            SystemModeKind.DND -> R.drawable.ic_dnd
-                            SystemModeKind.SILENT -> R.drawable.ic_mute
-                            SystemModeKind.AIRPLANE -> R.drawable.ic_airplane
+                            SystemModeKind.DND ->
+                                if (content.active) R.drawable.ic_dnd else R.drawable.ic_dnd_off
+                            SystemModeKind.SILENT ->
+                                if (content.active) R.drawable.ic_mute else R.drawable.ic_bell
+                            SystemModeKind.AIRPLANE ->
+                                if (content.active) R.drawable.ic_airplane else R.drawable.ic_airplane_off
                         }
                     ),
                     text = content.label,

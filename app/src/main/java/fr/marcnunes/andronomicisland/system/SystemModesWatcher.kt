@@ -17,6 +17,7 @@ class SystemModesWatcher(private val context: Context) {
 
     private val appContext = context.applicationContext
     private var registered = false
+    private var lastDndEmitAt = 0L
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(receiverContext: Context, intent: Intent) {
@@ -36,10 +37,16 @@ class SystemModesWatcher(private val context: Context) {
     }
 
     fun onInterruptionFilterChanged(filter: Int) {
+        lastDndEmitAt = System.currentTimeMillis()
         emit(SystemModeKind.DND, filter != NotificationManager.INTERRUPTION_FILTER_ALL)
     }
 
     private fun emit(kind: SystemModeKind, active: Boolean) {
+        if (kind == SystemModeKind.SILENT &&
+            System.currentTimeMillis() - lastDndEmitAt < DND_ECHO_WINDOW_MS
+        ) {
+            return
+        }
         val label = appContext.getString(
             when (kind) {
                 SystemModeKind.DND ->
@@ -76,5 +83,9 @@ class SystemModesWatcher(private val context: Context) {
         if (!registered) return
         runCatching { appContext.unregisterReceiver(receiver) }
         registered = false
+    }
+
+    private companion object {
+        const val DND_ECHO_WINDOW_MS = 2_000L
     }
 }
