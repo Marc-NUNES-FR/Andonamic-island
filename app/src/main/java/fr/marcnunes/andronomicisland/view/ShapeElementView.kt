@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.util.AttributeSet
+import android.view.ViewGroup
 import android.view.View
 import fr.marcnunes.andronomicisland.island.IslandShape
 import kotlin.math.cos
@@ -32,7 +33,7 @@ class ShapeElementView @JvmOverloads constructor(
         val d = resources.displayMetrics.density
         val w = (widthDp.coerceIn(2f, 120f) * d).toInt()
         val h = (heightDp.coerceIn(2f, 120f) * d).toInt()
-        layoutParams = layoutParams ?: LayoutParams(w, h)
+        layoutParams = layoutParams ?: ViewGroup.LayoutParams(w, h)
         layoutParams.width = w
         layoutParams.height = h
         requestLayout()

@@ -42,12 +42,12 @@ class IslandApiReceiver : BroadcastReceiver() {
         val expandedTitle = intent.getStringExtra(IslandApi.EXTRA_EXPANDED_TITLE)?.trim().orEmpty()
         val expandedText = intent.getStringExtra(IslandApi.EXTRA_EXPANDED_TEXT)?.trim().orEmpty()
         val actions = intent
-            .getStringArrayList(IslandApi.EXTRA_ACTIONS)
+            .getStringArrayListExtra(IslandApi.EXTRA_ACTIONS)
             ?.mapNotNull { it?.trim()?.takeIf { label -> label.isNotEmpty() } }
             ?.take(IslandApi.MAX_ACTIONS)
             .orEmpty()
         val elements = intent
-            .getStringArrayList(IslandApi.EXTRA_ELEMENTS)
+            .getStringArrayListExtra(IslandApi.EXTRA_ELEMENTS)
             ?.mapNotNull { parseElement(it) }
             ?.take(IslandApi.MAX_ELEMENTS)
             .orEmpty()
