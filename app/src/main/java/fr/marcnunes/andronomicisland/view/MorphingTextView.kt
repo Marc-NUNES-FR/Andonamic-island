@@ -138,7 +138,9 @@ class MorphingTextView @JvmOverloads constructor(
         }
         val fm = paint.fontMetrics
         val baseline = height / 2f - (fm.ascent + fm.descent) / 2f
-        val baseAlpha = Color.alpha(textColors.defaultColor)
+        val baseColor = currentTextColor
+        paint.color = baseColor
+        val baseAlpha = Color.alpha(baseColor)
         canvas.save()
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         for (g in glyphs) {
