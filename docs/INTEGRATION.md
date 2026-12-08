@@ -87,7 +87,7 @@ context.sendBroadcast(
 | `progress`    | Int    | non         | Progression 0–100 affichée en barre dans la pilule ; absent ou négatif = pas de barre |
 | `session`     | String | non         | Identifiant de session : les broadcasts suivants avec la même valeur mettent à jour cet îlot en place, sans voler le focus ; les sessions actives se naviguent au swipe gauche/droite et expirent après `duration_ms` sans renouvellement |
 | `expanded_title` | String | non      | Titre de la **vue étendue** (si absent, `title` est réutilisé) |
-| `expanded_text`  | String | non      | Texte détaillé de la vue étendue, jusqu'à 3 lignes (si absent, `text` est réutilisé) |
+| `expanded_text`  | String | non      | Texte détaillé de la vue étendue, jusqu'à 6 lignes (si absent, `text` est réutilisé) |
 | `icon`        | Bitmap | non         | Logo personnalisé de la vue étendue (Bitmap parcelable) ; si absent, l'icône de l'app émettrice est utilisée |
 | `actions`     | ArrayList&lt;String&gt; | non | Libellés des boutons de la vue étendue (3 max). Chaque appui envoie un broadcast `ISLAND_ACTION` vers votre app (voir ci-dessous) |
 | `elements`    | ArrayList&lt;String&gt; | non | Éléments décoratifs de la vue étendue (6 max), format `forme|couleur|taille` (voir ci-dessous) |

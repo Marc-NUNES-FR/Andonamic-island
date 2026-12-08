@@ -291,7 +291,7 @@ class IslandViewController(
                 view.visibility = View.VISIBLE
                 if (showExpanded && expandedNotification != null) {
                     renderExpanded(expandedNotification)
-                    animateSize(expandedWidth(), dp(EXPANDED_VIEW_HEIGHT_DP).toFloat())
+                    animateSize(expandedWidth(), measuredExpandedHeight())
                 } else {
                 val display = content.title
                 val hasProgress = content.progress in 0..100
@@ -524,6 +524,18 @@ class IslandViewController(
         val minPx = dp(EXPANDED_MIN_WIDTH_DP).toFloat()
         val maxPx = dp(EXPANDED_MAX_WIDTH_DP).toFloat()
         return (realWidthPx * 0.7f).coerceIn(minPx, maxPx) * settings.sizeScale
+    }
+
+    private fun measuredExpandedHeight(): Float {
+        val unscaledWidthPx = (expandedWidth() / settings.sizeScale).toInt()
+        expandedContainer.measure(
+            View.MeasureSpec.makeMeasureSpec(unscaledWidthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        val contentHeight = expandedContainer.measuredHeight.toFloat()
+        val minPx = dp(EXPANDED_MIN_HEIGHT_DP).toFloat()
+        val maxPx = dp(EXPANDED_MAX_HEIGHT_DP).toFloat()
+        return contentHeight.coerceIn(minPx, maxPx) * settings.sizeScale
     }
 
     private fun showText(newText: String) {
@@ -817,7 +829,8 @@ class IslandViewController(
         const val MENU_V_PADDING_DP = 8
         const val PROGRESS_WIDTH_DP = 56
         const val MAX_WIDTH_DP = 250
-        const val EXPANDED_VIEW_HEIGHT_DP = 150
+        const val EXPANDED_MIN_HEIGHT_DP = 100
+        const val EXPANDED_MAX_HEIGHT_DP = 420
         const val EXPANDED_MIN_WIDTH_DP = 240
         const val EXPANDED_MAX_WIDTH_DP = 360
         const val MAX_ACTIONS = 3
