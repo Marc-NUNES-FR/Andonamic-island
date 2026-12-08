@@ -41,16 +41,28 @@ class TorchWatcher(private val context: Context) {
             if (level <= 0) {
                 cameraManager.setTorchMode(id, false)
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && maxLevel > 1) {
-                cameraManager.setTorchStrengthLevel(id, level)
+                turnOnWithStrength(id, level)
             } else {
                 cameraManager.setTorchMode(id, true)
             }
         }
     }
 
+    private fun turnOnWithStrength(id: String, level: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        runCatching {
+            cameraManager.turnOnTorchWithStrengthLevel(id, level)
+        }.onFailure {
+            runCatching {
+                cameraManager.setTorchMode(id, false)
+                cameraManager.turnOnTorchWithStrengthLevel(id, level)
+            }
+        }
+    }
+
     fun start() {
         if (registered) return
-        cameraManager.registerTorchCallback(callback, ContextCompat.getMainExecutor(appContext))
+        cameraManager.registerTorchCallback(ContextCompat.getMainExecutor(appContext), callback)
         registered = true
     }
 
