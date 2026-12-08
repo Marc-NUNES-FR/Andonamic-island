@@ -157,6 +157,7 @@ class IslandViewController(
         if (attached) return
         attached = runCatching { windowManager.addView(view, params) }.isSuccess
         sideZones.ensureAttached()
+        updateSideZones()
     }
 
     fun detach() {
@@ -345,6 +346,7 @@ class IslandViewController(
                 content !is IslandContent.TestMenu &&
                 content !is IslandContent.Dot
         )
+        updateSideZones()
         if (typeChanged) fadeIn(icon, title, wave)
         if ((typeChanged || keyChanged) &&
             content !is IslandContent.Countdown &&
@@ -546,6 +548,10 @@ class IslandViewController(
     private fun relayout() {
         if (!attached) return
         runCatching { windowManager.updateViewLayout(view, params) }
+        updateSideZones()
+    }
+
+    private fun updateSideZones() {
         sideZones.layout(
             windowWidth = params.width,
             windowHeight = params.height,
