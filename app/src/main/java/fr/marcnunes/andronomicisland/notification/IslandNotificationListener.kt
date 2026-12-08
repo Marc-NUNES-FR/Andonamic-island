@@ -1,6 +1,7 @@
 package fr.marcnunes.andronomicisland.notification
 
 import android.app.Notification
+import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import fr.marcnunes.andronomicisland.island.IslandBus
@@ -33,9 +34,21 @@ class IslandNotificationListener : NotificationListenerService() {
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
 
         val extras = notification.extras
+
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-        if (title.isEmpty() && text.isEmpty()) return
+        val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
+        val conversationTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim().orEmpty()
+
+        val lastMessage = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+            ?.mapNotNull { it as? Bundle }
+            ?.lastOrNull()
+        val messageSender = lastMessage?.getCharSequence("sender")?.toString()?.trim().orEmpty()
+        val messageText = lastMessage?.getCharSequence("text")?.toString()?.trim().orEmpty()
+
+        val body = messageText.ifEmpty { text.ifEmpty { bigText } }
+        val sender = title.ifEmpty { messageSender.ifEmpty { conversationTitle } }
+        if (sender.isEmpty() && body.isEmpty()) return
 
         val appLabel = runCatching {
             packageManager.getApplicationLabel(
@@ -52,8 +65,8 @@ class IslandNotificationListener : NotificationListenerService() {
                 IslandContent.Notification(
                     pkg = sbn.packageName,
                     appLabel = appLabel,
-                    title = title.ifEmpty { appLabel },
-                    text = text,
+                    title = sender.ifEmpty { appLabel },
+                    text = body,
                     icon = icon,
                     key = sbn.key
                 )
