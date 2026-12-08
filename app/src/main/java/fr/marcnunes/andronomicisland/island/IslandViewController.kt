@@ -92,7 +92,6 @@ class IslandViewController(
     private var downAt = 0L
 
     private var lastKey = ""
-    private var activeScale = 1f
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -174,7 +173,6 @@ class IslandViewController(
 
     fun show(content: IslandContent) {
         ensureAttached()
-        activeScale = moduleScaleFor(content)
         val isMenu = content is IslandContent.TestMenu
         pill.visibility = if (isMenu) View.GONE else View.VISIBLE
         menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
@@ -211,7 +209,7 @@ class IslandViewController(
                 view.visibility = View.VISIBLE
                 bindRow(iconDrawable = null, text = null, waveVisible = false)
                 setTouchable(true)
-                val dotSize = dp(DOT_SIZE_DP) * settings.sizeScale * settings.scaleDot
+                val dotSize = dp(DOT_SIZE_DP) * settings.sizeScale
                 animateSize(dotSize, dotSize)
             }
             is IslandContent.Clock -> {
@@ -261,8 +259,7 @@ class IslandViewController(
                 tintTorchSlider()
                 setTouchable(true)
                 animateSize(
-                    dp(ICON_SIZE_DP + GAP_DP + TORCH_SLIDER_WIDTH_DP + ROW_PADDING_DP * 2) *
-                        activeScale,
+                    dp(ICON_SIZE_DP + GAP_DP + TORCH_SLIDER_WIDTH_DP + ROW_PADDING_DP * 2),
                     expandedHeight()
                 )
             }
@@ -395,14 +392,6 @@ class IslandViewController(
         }
     }
 
-    private fun moduleScaleFor(content: IslandContent): Float = when (content) {
-        is IslandContent.Notification -> settings.scaleNotification
-        is IslandContent.Music -> settings.scaleMusic
-        is IslandContent.Countdown -> settings.scaleTimer
-        is IslandContent.Battery -> settings.scaleBattery
-        is IslandContent.Clock -> settings.scaleClock
-        else -> 1f
-    }
 
     private fun contentKey(content: IslandContent): String = when (content) {
         IslandContent.Hidden -> "hidden"
@@ -701,7 +690,7 @@ class IslandViewController(
     private fun compactHeight(): Float = dp(COMPACT_HEIGHT_DP) * settings.sizeScale
 
     private fun expandedHeight(): Float =
-        dp(EXPANDED_HEIGHT_DP) * settings.sizeScale * activeScale
+        dp(EXPANDED_HEIGHT_DP) * settings.sizeScale
 
     private fun targetWidth(text: String, withIcon: Boolean, withWave: Boolean): Float {
         var width = dp(ROW_PADDING_DP) * 2f + title.paint.measureText(text)
@@ -709,7 +698,7 @@ class IslandViewController(
         if (withWave) width += dp(WAVE_WIDTH_DP) + dp(GAP_DP)
         val maxWidth = dp(MAX_WIDTH_DP) * settings.sizeScale
         val minWidth = compactWidth()
-        return width.coerceIn(minWidth, maxWidth) * activeScale
+        return width.coerceIn(minWidth, maxWidth)
     }
 
     private fun formatDuration(remainingMs: Long): String {

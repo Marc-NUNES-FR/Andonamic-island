@@ -119,48 +119,6 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
-    var scaleNotification: Float
-        get() = prefs.getFloat(KEY_SCALE_NOTIFICATION, 1f)
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE_NOTIFICATION, value).apply()
-            touch()
-        }
-
-    var scaleMusic: Float
-        get() = prefs.getFloat(KEY_SCALE_MUSIC, 1f)
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE_MUSIC, value).apply()
-            touch()
-        }
-
-    var scaleTimer: Float
-        get() = prefs.getFloat(KEY_SCALE_TIMER, 1f)
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE_TIMER, value).apply()
-            touch()
-        }
-
-    var scaleBattery: Float
-        get() = prefs.getFloat(KEY_SCALE_BATTERY, 1f)
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE_BATTERY, value).apply()
-            touch()
-        }
-
-    var scaleClock: Float
-        get() = prefs.getFloat(KEY_SCALE_CLOCK, 1f)
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE_CLOCK, value).apply()
-            touch()
-        }
-
-    var scaleDot: Float
-        get() = prefs.getFloat(KEY_SCALE_DOT, 1f)
-        set(value) {
-            prefs.edit().putFloat(KEY_SCALE_DOT, value).apply()
-            touch()
-        }
-
     var autoStart: Boolean
         get() = prefs.getBoolean(KEY_AUTO_START, true)
         set(value) {
@@ -186,13 +144,7 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
         private const val KEY_MINI_ISLAND_BLUR_ENABLED = "mini_island_blur_enabled"
         private const val KEY_AUTO_START = "auto_start"
-        private const val KEY_SCALE_NOTIFICATION = "scale_notification"
-        private const val KEY_SCALE_MUSIC = "scale_music"
-        private const val KEY_SCALE_TIMER = "scale_timer"
-        private const val KEY_SCALE_BATTERY = "scale_battery"
-        private const val KEY_SCALE_CLOCK = "scale_clock"
-        private const val KEY_SCALE_DOT = "scale_dot"
-        private const val DEFAULT_VERTICAL_OFFSET_DP = 6
+                                private const val DEFAULT_VERTICAL_OFFSET_DP = 6
         private const val DEFAULT_MINI_ISLAND_BLUR = 3f
 
         @Volatile

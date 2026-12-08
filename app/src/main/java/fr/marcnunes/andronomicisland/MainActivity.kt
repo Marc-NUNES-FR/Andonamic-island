@@ -257,7 +257,6 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(bar: SeekBar?) = Unit
         })
 
-        setupTileScales()
 
         switchModuleNotifications.isChecked = settings.moduleNotifications
         switchModuleNotifications.setOnCheckedChangeListener { _, checked ->
@@ -345,34 +344,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupTileScales() {
-        val tiles = listOf(
-            Triple(R.id.seek_scale_notification, R.id.text_scale_notification_value, settings::scaleNotification),
-            Triple(R.id.seek_scale_music, R.id.text_scale_music_value, settings::scaleMusic),
-            Triple(R.id.seek_scale_timer, R.id.text_scale_timer_value, settings::scaleTimer),
-            Triple(R.id.seek_scale_battery, R.id.text_scale_battery_value, settings::scaleBattery),
-            Triple(R.id.seek_scale_clock, R.id.text_scale_clock_value, settings::scaleClock),
-            Triple(R.id.seek_scale_dot, R.id.text_scale_dot_value, settings::scaleDot)
-        )
-        tiles.forEach { (seekId, textId, scale) ->
-            val seek = findViewById<SeekBar>(seekId)
-            val value = findViewById<TextView>(textId)
-            seek.max = 150
-            val initialPercent = (scale.get() * 100f).toInt()
-            seek.progress = (initialPercent - 50).coerceIn(0, 150)
-            value.text = getString(R.string.value_percent, initialPercent)
-            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val percent = progress + 50
-                    scale.set(percent / 100f)
-                    value.text = getString(R.string.value_percent, percent)
-                }
-
-                override fun onStartTrackingTouch(bar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar?) = Unit
-            })
-        }
-    }
 
     private fun setupTestUi() {
         btnTestIsland.setOnClickListener {
