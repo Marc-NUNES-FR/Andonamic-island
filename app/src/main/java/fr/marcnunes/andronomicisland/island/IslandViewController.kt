@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -440,14 +441,21 @@ class IslandViewController(
         miniIslandShown = shown
     }
 
+    private fun accentColorInt(): Int? =
+        settings.islandAccentColor.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { Color.parseColor(raw) }.getOrNull()
+        }
+
+    private fun accentOrContent(): Int = accentColorInt() ?: contentColorInt
+
     private fun tintProgressBar() {
-        val list = ColorStateList.valueOf(contentColorInt)
+        val list = ColorStateList.valueOf(accentOrContent())
         progressBar.progressTintList = list
         progressBar.progressBackgroundTintList = list
     }
 
     private fun tintTorchSlider() {
-        val list = ColorStateList.valueOf(contentColorInt)
+        val list = ColorStateList.valueOf(accentOrContent())
         torchSlider.thumbTintList = list
         torchSlider.progressTintList = list
         torchSlider.progressBackgroundTintList = list
@@ -496,7 +504,7 @@ class IslandViewController(
             button.text = label
             button.textSize = 13f
             button.setPadding(dp(14), dp(7), dp(14), dp(7))
-            button.setTextColor(contentColorInt)
+            button.setTextColor(accentOrContent())
             button.background = drawable(actionBgRes)
             button.isClickable = true
             button.setOnClickListener { onApiAction(content.key, index) }
@@ -590,27 +598,28 @@ class IslandViewController(
     }
 
     fun setAdaptiveTheme(isDark: Boolean) {
-        pill.background = drawable(
-            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
-        )
-        val contentColor = if (isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
+        val uniform = settings.islandStyle == ISLAND_STYLE_UNIFORM
+        val backgroundRes = when {
+            uniform -> R.drawable.bg_island_uniform
+            isDark -> R.drawable.bg_island_glass
+            else -> R.drawable.bg_island_glass_light
+        }
+        pill.background = drawable(backgroundRes)
+        val contentColor = if (uniform || isDark) CONTENT_COLOR_ON_DARK else CONTENT_COLOR_ON_LIGHT
         contentColorInt = contentColor
-        menuContainer.background = drawable(
-            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
-        )
+        menuContainer.background = drawable(backgroundRes)
         menuClose.setColorFilter(contentColor)
-        expandedContainer.background = drawable(
-            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
-        )
-        actionBgRes = if (isDark) R.drawable.bg_island_action else R.drawable.bg_island_action_light
-        expandedTitle.setTextColor(contentColor)
+        expandedContainer.background = drawable(backgroundRes)
+        actionBgRes = if (uniform || isDark) R.drawable.bg_island_action else R.drawable.bg_island_action_light
+        val accent = accentColorInt()
+        expandedTitle.setTextColor(accent ?: contentColor)
         expandedText.setTextColor(contentColor)
         if (progressBar.visibility == View.VISIBLE) tintProgressBar()
         if (torchSlider.visibility == View.VISIBLE) tintTorchSlider()
         menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
         icon.setColorFilter(contentColor)
-        wave.setWaveColor(contentColor)
+        wave.setWaveColor(accent ?: contentColor)
     }
 
     private fun setTouchable(touchable: Boolean) {
@@ -797,6 +806,7 @@ class IslandViewController(
     }
 
     private companion object {
+        const val ISLAND_STYLE_UNIFORM = "uniform"
         const val MIN_SIZE_PX = 2
         const val COMPACT_WIDTH_DP = 92
         const val COMPACT_HEIGHT_DP = 30

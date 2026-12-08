@@ -119,6 +119,20 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
+    var islandStyle: String
+        get() = prefs.getString(KEY_ISLAND_STYLE, "glass") ?: "glass"
+        set(value) {
+            prefs.edit().putString(KEY_ISLAND_STYLE, value).apply()
+            touch()
+        }
+
+    var islandAccentColor: String
+        get() = prefs.getString(KEY_ISLAND_ACCENT, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_ISLAND_ACCENT, value).apply()
+            touch()
+        }
+
     var miniIslandBlurEnabled: Boolean
         get() = prefs.getBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, false)
         set(value) {
@@ -151,6 +165,8 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
         private const val KEY_MINI_ISLAND_BLUR_ENABLED = "mini_island_blur_enabled"
         private const val KEY_API_POP_EXPANDED = "api_pop_expanded"
+        private const val KEY_ISLAND_STYLE = "island_style"
+        private const val KEY_ISLAND_ACCENT = "island_accent_color"
         private const val KEY_AUTO_START = "auto_start"
                                 private const val DEFAULT_VERTICAL_OFFSET_DP = 6
         private const val DEFAULT_MINI_ISLAND_BLUR = 3f

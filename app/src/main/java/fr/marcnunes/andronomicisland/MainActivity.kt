@@ -3,6 +3,8 @@ package fr.marcnunes.andronomicisland
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -10,7 +12,10 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.CompoundButton
+import android.widget.LinearLayout
 import android.widget.NumberPicker
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -55,6 +60,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchModuleSystem: SwitchMaterial
     private lateinit var switchModuleTorch: SwitchMaterial
     private lateinit var switchApiPopExpanded: SwitchMaterial
+    private lateinit var radioGroupIslandStyle: RadioGroup
+    private lateinit var radioStyleGlass: RadioButton
+    private lateinit var radioStyleUniform: RadioButton
+    private lateinit var accentColorsRow: LinearLayout
     private lateinit var switchMiniIsland: SwitchMaterial
     private lateinit var switchMiniBlurEnabled: SwitchMaterial
     private lateinit var seekMiniBlur: SeekBar
@@ -131,6 +140,10 @@ class MainActivity : AppCompatActivity() {
         switchModuleSystem = findViewById(R.id.switch_module_system)
         switchModuleTorch = findViewById(R.id.switch_module_torch)
         switchApiPopExpanded = findViewById(R.id.switch_api_pop_expanded)
+        radioGroupIslandStyle = findViewById(R.id.radio_group_island_style)
+        radioStyleGlass = findViewById(R.id.radio_style_glass)
+        radioStyleUniform = findViewById(R.id.radio_style_uniform)
+        accentColorsRow = findViewById(R.id.ll_accent_colors)
         switchMiniIsland = findViewById(R.id.switch_mini_island)
         switchMiniBlurEnabled = findViewById(R.id.switch_mini_blur_enabled)
         seekMiniBlur = findViewById(R.id.seek_mini_blur)
@@ -294,6 +307,16 @@ class MainActivity : AppCompatActivity() {
             settings.apiPopExpanded = checked
         }
 
+        when (settings.islandStyle) {
+            "uniform" -> radioGroupIslandStyle.check(R.id.radio_style_uniform)
+            else -> radioGroupIslandStyle.check(R.id.radio_style_glass)
+        }
+        radioGroupIslandStyle.setOnCheckedChangeListener { _, checkedId ->
+            settings.islandStyle =
+                if (checkedId == R.id.radio_style_uniform) "uniform" else "glass"
+        }
+        buildAccentSwatches()
+
         switchMiniIsland.isChecked = settings.miniIslandEnabled
         switchMiniIsland.setOnCheckedChangeListener { _, checked ->
             settings.miniIslandEnabled = checked
@@ -392,6 +415,49 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+    }
+
+    private fun buildAccentSwatches() {
+        accentColorsRow.removeAllViews()
+        val presets = listOf(
+            "",
+            "#0A84FF",
+            "#30D158",
+            "#FF9F0A",
+            "#FF375F",
+            "#BF5AF2",
+            "#FFD60A"
+        )
+        val density = resources.displayMetrics.density
+        presets.forEach { hex ->
+            val swatch = View(this)
+            val lp = LinearLayout.LayoutParams(
+                (28 * density).toInt(),
+                (28 * density).toInt()
+            )
+            lp.marginEnd = (10 * density).toInt()
+            swatch.layoutParams = lp
+            val background = GradientDrawable()
+            background.shape = GradientDrawable.OVAL
+            if (hex.isEmpty()) {
+                background.setColor(Color.TRANSPARENT)
+                background.setStroke((1 * density).toInt(), 0xFF8A8A8E.toInt())
+                swatch.contentDescription = getString(R.string.accent_none)
+            } else {
+                background.setColor(Color.parseColor(hex))
+                swatch.contentDescription = hex
+            }
+            val selected = settings.islandAccentColor == hex
+            if (selected) {
+                background.setStroke((3 * density).toInt(), 0xFFFFFFFF.toInt())
+            }
+            swatch.background = background
+            swatch.setOnClickListener {
+                settings.islandAccentColor = hex
+                buildAccentSwatches()
+            }
+            accentColorsRow.addView(swatch)
         }
     }
 

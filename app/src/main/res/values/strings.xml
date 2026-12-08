@@ -32,6 +32,11 @@
     <string name="mini_island_blur">Mini island blur level</string>
     <string name="mini_island_blur_enabled">Blur the mini island text</string>
     <string name="api_pop_expanded">Open API islands expanded by default</string>
+    <string name="setting_island_style">Island style</string>
+    <string name="style_liquid_glass">Liquid Glass</string>
+    <string name="style_uniform_oled">Uniform (OLED black)</string>
+    <string name="setting_island_accent">Accent color</string>
+    <string name="accent_none">None</string>
     <string name="timer_title">Timer</string>
     <string name="minutes">Minutes</string>
     <string name="seconds">Seconds</string>
