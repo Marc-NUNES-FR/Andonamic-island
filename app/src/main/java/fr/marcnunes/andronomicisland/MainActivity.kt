@@ -183,6 +183,22 @@ class MainActivity : AppCompatActivity() {
         button.visibility = if (granted) View.GONE else View.VISIBLE
     }
 
+    // Slider ranges scale with the actual screen so phones and tablets get
+    // proportional ranges instead of fixed dp/px limits. Settings are stored
+    // per device, so each device keeps its own tuned position.
+    private fun verticalOffsetBounds(): IntRange {
+        val metrics = resources.displayMetrics
+        val screenHeightDp = (metrics.heightPixels / metrics.density).toInt()
+        val margin = (screenHeightDp * 0.25f).toInt().coerceIn(80, 400)
+        return -margin..margin
+    }
+
+    private fun horizontalOffsetBounds(): IntRange {
+        val metrics = resources.displayMetrics
+        val margin = (metrics.widthPixels * 0.25f).toInt().coerceIn(120, 700)
+        return -margin..margin
+    }
+
     private fun setupSettingsUi() {
         switchService.setOnCheckedChangeListener(serviceSwitchListener)
         switchService.isChecked = settings.overlayEnabled
@@ -192,12 +208,14 @@ class MainActivity : AppCompatActivity() {
             settings.alwaysShowPill = checked
         }
 
-        seekOffset.max = 420
-        seekOffset.progress = (settings.verticalOffsetDp + 20).coerceIn(0, 420)
+        val verticalBounds = verticalOffsetBounds()
+        seekOffset.max = verticalBounds.last - verticalBounds.first
+        seekOffset.progress = (settings.verticalOffsetDp - verticalBounds.first)
+            .coerceIn(0, seekOffset.max)
         textOffsetValue.text = getString(R.string.value_dp, settings.verticalOffsetDp)
         seekOffset.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                val offset = value - 20
+                val offset = verticalBounds.first + value
                 settings.verticalOffsetDp = offset
                 textOffsetValue.text = getString(R.string.value_dp, offset)
             }
@@ -206,12 +224,14 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(bar: SeekBar?) = Unit
         })
 
-        seekHorizontal.max = 600
-        seekHorizontal.progress = (settings.horizontalOffsetPx + 300).coerceIn(0, 600)
+        val horizontalBounds = horizontalOffsetBounds()
+        seekHorizontal.max = horizontalBounds.last - horizontalBounds.first
+        seekHorizontal.progress = (settings.horizontalOffsetPx - horizontalBounds.first)
+            .coerceIn(0, seekHorizontal.max)
         textHorizontalValue.text = getString(R.string.value_px, settings.horizontalOffsetPx)
         seekHorizontal.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                val offset = value - 300
+                val offset = horizontalBounds.first + value
                 settings.horizontalOffsetPx = offset
                 textHorizontalValue.text = getString(R.string.value_px, offset)
             }

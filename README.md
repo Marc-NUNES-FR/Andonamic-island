@@ -47,6 +47,10 @@ service with spring animations.
 
 ## 🔌 Developer API
 
+> 📘 **Full integration guide: [docs/INTEGRATION.md](docs/INTEGRATION.md)**
+> (Kotlin library `island-api` via JitPack, raw broadcast, extras table,
+> per-device positioning).
+
 Any app can push content into the island with a broadcast. In your own app,
 declare the permission in your manifest:
 
@@ -143,6 +147,9 @@ minuteur, charge — via un service au premier plan
 `<uses-permission android:name="fr.marcnunes.andronomicisland.permission.SHOW_ISLAND" />`.
 L'île affiche alors titre + texte, avec l'icône de votre app et son ouverture
 au tap.
+📘 **Guide complet d'intégration (Kotlin) : [docs/INTEGRATION.md](docs/INTEGRATION.md)**
+— bibliothèque `island-api` via JitPack, broadcast brut, extras, position
+adaptée à l'appareil.
 
 ⚠️ **Play Protect bloque l'installation ?** L'APK est installé hors Play Store
 et demande des autorisations sensibles (accès aux notifications, superposition) :

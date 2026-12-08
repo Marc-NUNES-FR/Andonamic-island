@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Andronomic Island"
 include(":app")
+include(":island-api")
