@@ -99,10 +99,13 @@ object IslandApi {
                 if (index >= 0) onAction(index, label)
             }
         }
-        context.registerReceiver(
-            receiver,
-            android.content.IntentFilter(ACTION_ISLAND_ACTION)
-        )
+        val filter = android.content.IntentFilter(ACTION_ISLAND_ACTION)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(receiver, filter)
+        }
         return receiver
     }
 
