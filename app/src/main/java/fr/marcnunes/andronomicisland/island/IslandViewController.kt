@@ -284,7 +284,7 @@ class IslandViewController(
                 setTouchable(true)
                 animateSize(
                     targetWidth(display, withIcon = true, withWave = false) +
-                        (if (hasProgress) dp(PROGRESS_WIDTH_DP + GAP_DP) else 0f),
+                        (if (hasProgress) dp(PROGRESS_WIDTH_DP + GAP_DP).toFloat() else 0f),
                     expandedHeight()
                 )
             }
