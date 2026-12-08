@@ -32,7 +32,7 @@
             android:tint="@android:color/white"
             android:visibility="gone" />
 
-        <TextView
+        <fr.marcnunes.andronomicisland.view.BlurredTextView
             android:id="@+id/island_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

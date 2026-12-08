@@ -1,5 +1,7 @@
 package fr.marcnunes.andronomicisland.island
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
@@ -27,6 +29,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
+import fr.marcnunes.andronomicisland.view.BlurredTextView
 import fr.marcnunes.andronomicisland.view.LiquidGlassView
 import fr.marcnunes.andronomicisland.view.WaveView
 import kotlin.math.abs
@@ -54,7 +57,7 @@ class IslandViewController(
         LayoutInflater.from(appContext).inflate(R.layout.view_island, null, false)
     private val pill: LinearLayout = view.findViewById(R.id.island_pill)
     private val icon: ImageView = view.findViewById(R.id.island_icon)
-    private val title: TextView = view.findViewById(R.id.island_title)
+    private val title: BlurredTextView = view.findViewById(R.id.island_title)
     private val wave: WaveView = view.findViewById(R.id.island_wave)
     private val glass: LiquidGlassView = view.findViewById(R.id.island_glass)
     private val menuContainer: LinearLayout = view.findViewById(R.id.island_menu)
@@ -89,6 +92,7 @@ class IslandViewController(
     private var smoothedVx = 0f
     private var smoothedVy = 0f
     private var highlightAnimator: ValueAnimator? = null
+    private var textTransitionAnimator: ValueAnimator? = null
     private var downAt = 0L
 
     private var lastKey = ""
@@ -433,13 +437,10 @@ class IslandViewController(
             icon.visibility = View.GONE
         }
         if (text != null) {
-            if (title.visibility == View.VISIBLE && title.text?.toString() != text) {
-                title.alpha = 0.35f
-                title.animate().alpha(1f).setDuration(180L).start()
-            }
-            title.text = text
-            title.visibility = View.VISIBLE
+            showText(text)
         } else {
+            textTransitionAnimator?.cancel()
+            title.blurRadiusPx = 0f
             title.text = null
             title.visibility = View.GONE
         }
@@ -450,6 +451,46 @@ class IslandViewController(
             wave.stop()
             wave.visibility = View.GONE
         }
+    }
+
+    private fun showText(newText: String) {
+        val old = title.text?.toString().orEmpty()
+        if (title.visibility != View.VISIBLE || old == newText) {
+            textTransitionAnimator?.cancel()
+            title.blurRadiusPx = 0f
+            title.alpha = 1f
+            title.text = newText
+            title.visibility = View.VISIBLE
+            return
+        }
+        val blurMax = 6f * density
+        val anim = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 240L
+            addUpdateListener { a ->
+                val t = a.animatedValue as Float
+                if (t < 0.5f) {
+                    val p = t / 0.5f
+                    title.text = old
+                    title.blurRadiusPx = blurMax * p
+                    title.alpha = 1f - 0.65f * p
+                } else {
+                    val p = (t - 0.5f) / 0.5f
+                    title.text = newText
+                    title.blurRadiusPx = blurMax * (1f - p)
+                    title.alpha = 0.35f + 0.65f * p
+                }
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    title.text = newText
+                    title.blurRadiusPx = 0f
+                    title.alpha = 1f
+                }
+            })
+        }
+        textTransitionAnimator?.cancel()
+        textTransitionAnimator = anim
+        anim.start()
     }
 
     private fun fadeIn(vararg views: View) {
