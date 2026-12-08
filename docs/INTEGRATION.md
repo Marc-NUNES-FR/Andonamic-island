@@ -126,6 +126,11 @@ Comportement à connaître :
   - L'utilisateur peut aussi activer « Open API islands expanded by default »
     dans l'app : les nouvelles sessions étendables apparaissent alors
     directement en grand.
+  - La vue étendue s'adapte à son contenu : hauteur mesurée dynamiquement
+    (100–420dp), texte jusqu'à 6 lignes. Si `progress` est fourni (0–100),
+    une barre de progression est affichée dans la vue étendue. Le premier
+    bouton d'action est rendu « primaire » (rempli avec la couleur d'accent
+    si définie), les suivants restent outline.
 
 - **Retour d'action** : quand l'utilisateur touche un bouton déclaré dans
   `actions`, l'Island envoie un broadcast `ISLAND_ACTION` ciblé sur le package

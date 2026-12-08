@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.SystemClock
 import android.view.Gravity
@@ -70,6 +71,7 @@ class IslandViewController(
     private val expandedLogo: ImageView = view.findViewById(R.id.island_expanded_logo)
     private val expandedTitle: MorphingTextView = view.findViewById(R.id.island_expanded_title)
     private val expandedText: TextView = view.findViewById(R.id.island_expanded_text)
+    private val expandedProgress: ProgressBar = view.findViewById(R.id.island_expanded_progress)
     private val expandedElements: LinearLayout = view.findViewById(R.id.island_expanded_elements)
     private val expandedActions: LinearLayout = view.findViewById(R.id.island_expanded_actions)
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
@@ -448,6 +450,13 @@ class IslandViewController(
 
     private fun accentOrContent(): Int = accentColorInt() ?: contentColorInt
 
+    private fun onAccentTextColor(accent: Int): Int {
+        val luminance = 0.299f * Color.red(accent) / 255f +
+            0.587f * Color.green(accent) / 255f +
+            0.114f * Color.blue(accent) / 255f
+        return if (luminance > 0.6f) 0xFF14141A.toInt() else 0xFFFFFFFF.toInt()
+    }
+
     private fun tintProgressBar() {
         val list = ColorStateList.valueOf(accentOrContent())
         progressBar.progressTintList = list
@@ -490,6 +499,15 @@ class IslandViewController(
         val bodyText = content.expandedDisplayText
         expandedText.text = bodyText
         expandedText.visibility = if (bodyText.isEmpty()) View.GONE else View.VISIBLE
+        val hasProgress = content.progress in 0..100
+        expandedProgress.visibility = if (hasProgress) View.VISIBLE else View.GONE
+        if (hasProgress) {
+            expandedProgress.max = 100
+            expandedProgress.progress = content.progress
+            expandedProgress.progressTintList = ColorStateList.valueOf(accentOrContent())
+            expandedProgress.progressBackgroundTintList =
+                ColorStateList.valueOf(accentOrContent())
+        }
         expandedElements.removeAllViews()
         content.elements.take(MAX_ELEMENTS).forEach { element ->
             val shapeView = ShapeElementView(appContext)
@@ -499,13 +517,23 @@ class IslandViewController(
         expandedElements.visibility =
             if (content.elements.isEmpty()) View.GONE else View.VISIBLE
         expandedActions.removeAllViews()
+        val accent = accentColorInt()
         content.actions.take(MAX_ACTIONS).forEachIndexed { index, label ->
             val button = TextView(appContext)
             button.text = label
             button.textSize = 13f
-            button.setPadding(dp(14), dp(7), dp(14), dp(7))
-            button.setTextColor(accentOrContent())
-            button.background = drawable(actionBgRes)
+            button.setPadding(dp(16), dp(8), dp(16), dp(8))
+            if (index == 0) {
+                val primary = GradientDrawable()
+                primary.shape = GradientDrawable.RECTANGLE
+                primary.cornerRadius = dp(18).toFloat()
+                primary.setColor(accent ?: 0xFF48484A.toInt())
+                button.background = primary
+                button.setTextColor(if (accent != null) onAccentTextColor(accent) else contentColorInt)
+            } else {
+                button.setTextColor(accentOrContent())
+                button.background = drawable(actionBgRes)
+            }
             button.isClickable = true
             button.setOnClickListener { onApiAction(content.key, index) }
             val lp = LinearLayout.LayoutParams(
@@ -628,6 +656,11 @@ class IslandViewController(
         expandedText.setTextColor(contentColor)
         if (progressBar.visibility == View.VISIBLE) tintProgressBar()
         if (torchSlider.visibility == View.VISIBLE) tintTorchSlider()
+        if (expandedProgress.visibility == View.VISIBLE) {
+            expandedProgress.progressTintList = ColorStateList.valueOf(accentOrContent())
+            expandedProgress.progressBackgroundTintList =
+                ColorStateList.valueOf(accentOrContent())
+        }
         menuRows.forEach { it.setTextColor(contentColor) }
         title.setTextColor(contentColor)
         icon.setColorFilter(contentColor)
