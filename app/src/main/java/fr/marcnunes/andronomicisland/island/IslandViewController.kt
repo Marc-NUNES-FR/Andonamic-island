@@ -64,6 +64,7 @@ class IslandViewController(
     private val menuRows = mutableListOf<TextView>()
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
     private var miniIslandShown = false
+    private val sideZones = IslandSideZones(appContext, onGesture)
 
     init {
         pill.foreground = drawable(R.drawable.bg_island_highlight)
@@ -155,9 +156,11 @@ class IslandViewController(
     fun ensureAttached() {
         if (attached) return
         attached = runCatching { windowManager.addView(view, params) }.isSuccess
+        sideZones.ensureAttached()
     }
 
     fun detach() {
+        sideZones.detach()
         if (!attached) return
         runCatching { windowManager.removeView(view) }
         attached = false
@@ -332,6 +335,16 @@ class IslandViewController(
                 )
             }
         }
+        val interactive = content is IslandContent.Notification ||
+            content is IslandContent.Dot ||
+            content is IslandContent.TestMenu ||
+            content is IslandContent.Torch
+        setTouchable(interactive)
+        sideZones.setActive(
+            content !is IslandContent.Hidden &&
+                content !is IslandContent.TestMenu &&
+                content !is IslandContent.Dot
+        )
         if (typeChanged) fadeIn(icon, title, wave)
         if ((typeChanged || keyChanged) &&
             content !is IslandContent.Countdown &&
@@ -533,6 +546,14 @@ class IslandViewController(
     private fun relayout() {
         if (!attached) return
         runCatching { windowManager.updateViewLayout(view, params) }
+        sideZones.layout(
+            windowWidth = params.width,
+            windowHeight = params.height,
+            overscanH = overscanHPx,
+            overscanV = overscanVPx,
+            xOffset = params.x,
+            yOffset = params.y
+        )
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -551,7 +572,14 @@ class IslandViewController(
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    onGesture(detectGesture(event))
+                    val gesture = detectGesture(event)
+                    val emit = when (current) {
+                        is IslandContent.Dot ->
+                            gesture == IslandGesture.Tap || gesture == IslandGesture.SwipeDown
+                        is IslandContent.Notification -> gesture == IslandGesture.Tap
+                        else -> false
+                    }
+                    if (emit) onGesture(gesture)
                     releaseFeedback()
                     true
                 }

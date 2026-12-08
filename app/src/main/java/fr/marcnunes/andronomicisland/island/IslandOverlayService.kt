@@ -483,11 +483,15 @@ class IslandOverlayService : Service() {
 
     private fun handleGesture(gesture: IslandGesture) {
         if (dotMode) {
-            if (gesture == IslandGesture.Tap) registerTap()
+            when (gesture) {
+                IslandGesture.Tap -> registerTap()
+                IslandGesture.SwipeDown -> exitDotMode()
+                else -> Unit
+            }
             return
         }
         when (gesture) {
-            IslandGesture.Tap -> registerTap()
+            IslandGesture.Tap -> openLinkedApp(lastContent)
             IslandGesture.SwipeRight -> {
                 pinnedModuleIndex = (pinnedModuleIndex ?: -1) + 1
                 recompute()
@@ -496,12 +500,22 @@ class IslandOverlayService : Service() {
                 pinnedModuleIndex = (pinnedModuleIndex ?: 1) - 1
                 recompute()
             }
-            IslandGesture.SwipeUp -> {
-                pinnedModuleIndex = null
-                recompute()
-            }
+            IslandGesture.SwipeUp -> enterDotMode()
             IslandGesture.SwipeDown -> openLinkedApp(lastContent)
         }
+    }
+
+    private fun enterDotMode() {
+        dotMode = true
+        pinnedModuleIndex = null
+        testMenuMode = false
+        recompute()
+    }
+
+    private fun exitDotMode() {
+        dotMode = false
+        pinnedModuleIndex = null
+        recompute()
     }
 
     private fun registerTap() {
@@ -516,21 +530,8 @@ class IslandOverlayService : Service() {
     }
 
     private fun onTapSettled(count: Int) {
-        if (dotMode) {
-            if (count >= 2) {
-                dotMode = false
-                pinnedModuleIndex = null
-                recompute()
-            }
-            return
-        }
-        when {
-            count >= 3 -> {
-                dotMode = true
-                pinnedModuleIndex = null
-                recompute()
-            }
-            count == 1 -> openLinkedApp(lastContent)
+        if (dotMode && count >= 2) {
+            exitDotMode()
         }
     }
 
