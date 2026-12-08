@@ -198,28 +198,27 @@ class IslandOverlayService : Service() {
             ?: return true
         val bitmap = drawable.toBitmap(64, 128)
         wallpaperBitmap = bitmap
-        val metrics = resources.displayMetrics
-        val density = metrics.density
+        val bounds = ScreenMetrics.realBoundsPx(this)
+        val screenW = bounds.width().toFloat().coerceAtLeast(1f)
+        val screenH = bounds.height().toFloat().coerceAtLeast(1f)
+        val density = resources.displayMetrics.density
         val scale = settings.sizeScale
         val halfWidthDp = 125f * scale * density
-        val left = (metrics.widthPixels / 2f - halfWidthDp)
-            .coerceIn(0f, metrics.widthPixels.toFloat())
-        val right = (metrics.widthPixels / 2f + halfWidthDp)
-            .coerceIn(0f, metrics.widthPixels.toFloat())
+        val left = (screenW / 2f - halfWidthDp).coerceIn(0f, screenW)
+        val right = (screenW / 2f + halfWidthDp).coerceIn(0f, screenW)
         val top = (settings.verticalOffsetDp * density).coerceAtLeast(0f)
-            .coerceAtMost(metrics.heightPixels.toFloat())
-        val bottom = (top + 50f * scale * density)
-            .coerceAtMost(metrics.heightPixels.toFloat())
+            .coerceAtMost(screenH)
+        val bottom = (top + 50f * scale * density).coerceAtMost(screenH)
 
         var total = 0f
         var count = 0
-        val xStart = (left / metrics.widthPixels * bitmap.width).toInt()
+        val xStart = (left / screenW * bitmap.width).toInt()
             .coerceIn(0, bitmap.width - 1)
-        val xEnd = (right / metrics.widthPixels * bitmap.width).toInt()
+        val xEnd = (right / screenW * bitmap.width).toInt()
             .coerceIn(xStart + 1, bitmap.width)
-        val yStart = (top / metrics.heightPixels * bitmap.height).toInt()
+        val yStart = (top / screenH * bitmap.height).toInt()
             .coerceIn(0, bitmap.height - 1)
-        val yEnd = (bottom / metrics.heightPixels * bitmap.height).toInt()
+        val yEnd = (bottom / screenH * bitmap.height).toInt()
             .coerceIn(yStart + 1, bitmap.height)
         for (y in yStart until yEnd) {
             for (x in xStart until xEnd) {

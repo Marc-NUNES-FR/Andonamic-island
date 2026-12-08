@@ -24,6 +24,7 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import fr.marcnunes.andronomicisland.island.IslandBus
 import fr.marcnunes.andronomicisland.island.IslandEvent
 import fr.marcnunes.andronomicisland.island.IslandOverlayService
+import fr.marcnunes.andronomicisland.island.ScreenMetrics
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
 import fr.marcnunes.andronomicisland.timer.TimerRepository
 import kotlinx.coroutines.launch
@@ -189,15 +190,14 @@ class MainActivity : AppCompatActivity() {
     // proportional ranges instead of fixed dp/px limits. Settings are stored
     // per device, so each device keeps its own tuned position.
     private fun verticalOffsetBounds(): IntRange {
-        val metrics = resources.displayMetrics
-        val screenHeightDp = (metrics.heightPixels / metrics.density).toInt()
-        val margin = (screenHeightDp * 0.25f).toInt().coerceIn(80, 400)
+        val density = resources.displayMetrics.density
+        val screenHeightDp = (ScreenMetrics.realBoundsPx(this).height() / density).toInt()
+        val margin = (screenHeightDp * 0.3f).toInt().coerceIn(60, 1000)
         return -margin..margin
     }
 
     private fun horizontalOffsetBounds(): IntRange {
-        val metrics = resources.displayMetrics
-        val margin = (metrics.widthPixels * 0.25f).toInt().coerceIn(120, 700)
+        val margin = (ScreenMetrics.realBoundsPx(this).width() * 0.3f).toInt().coerceIn(120, 1500)
         return -margin..margin
     }
 

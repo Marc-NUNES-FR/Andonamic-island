@@ -501,9 +501,9 @@ class IslandViewController(
     }
 
     fun setWallpaperBackdrop(bitmap: Bitmap?) {
-        val metrics = appContext.resources.displayMetrics
-        val screenW = metrics.widthPixels.toFloat()
-        val screenH = metrics.heightPixels.toFloat()
+        val bounds = ScreenMetrics.realBoundsPx(appContext)
+        val screenW = bounds.width().toFloat()
+        val screenH = bounds.height().toFloat()
         if (bitmap == null || screenW <= 0f || screenH <= 0f) {
             glass.setBackdrop(null, 0f, 0f, 1f, 1f)
             return
