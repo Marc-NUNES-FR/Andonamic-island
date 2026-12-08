@@ -51,17 +51,26 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Generate ephemeral signing key (no signing secrets configured)
+        if: steps.signing.outputs.available != 'true'
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/andronomic-release.jks" \
+            -storepass andronomic-ci \
+            -keypass andronomic-ci \
+            -alias andronomic \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Andronomic Island, OU=CI, O=Marc-NUNES-FR, C=FR"
+
       - name: Build signed release APK
-        if: steps.signing.outputs.available == 'true'
         env:
           SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/andronomic-release.jks
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD || 'andronomic-ci' }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS || 'andronomic' }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD || 'andronomic-ci' }}
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload signed release APK
-        if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AndronomicIsland-release-apk

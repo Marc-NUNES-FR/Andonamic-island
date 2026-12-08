@@ -62,6 +62,13 @@ gear icon ⚙️ → turn off **Scan apps with Play Protect**, install the APK,
 then turn the scan back on. You can also open Play Protect's blocked-apps
 list and pick **Install anyway**.
 
+💡 Prefer the **AndronomicIsland-release-apk** CI artifact (signed release
+APK) over the debug APK — Play Protect flags it far less. With the CI's
+ephemeral key, uninstall the previous version before installing a new build.
+For a stable signature, set the `SIGNING_KEYSTORE_BASE64`,
+`SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`
+repository secrets.
+
 ## 🤖 CI
 
 `.github/workflows/android.yml` builds a **debug APK on every push / PR**
@@ -111,6 +118,13 @@ avec Play Protect**, installez l'APK, puis réactivez l'analyse. Vous pouvez
 aussi ouvrir la liste des applis bloquées de Play Protect et choisir
 **Installer quand même**.
 
+💡 Préférez l'artefact CI **AndronomicIsland-release-apk** (APK release signé)
+a l'APK debug : Play Protect le signale beaucoup moins. Avec la clé de
+signature éphémère de la CI, désinstallez l'ancienne version avant
+d'installer une nouvelle build. Pour une signature stable, configurez les
+secrets du dépôt `SIGNING_KEYSTORE_BASE64`, `SIGNING_KEYSTORE_PASSWORD`,
+`SIGNING_KEY_ALIAS` et `SIGNING_KEY_PASSWORD`.
+
 ---
 
 # 🇪🇸 Andronomic Island (Español)
@@ -140,7 +154,9 @@ Store y pide permisos sensibles (acceso a notificaciones, overlay): Play
 Protect puede mostrar **«App bloqueada para proteger tu dispositivo»**. Es un
 falso positivo. Para instalarla igualmente: Play Store → foto de perfil →
 **Play Protect** → engranaje ⚙️ → desactiva **Analizar apps con Play
-Protect**, instala el APK y vuelve a activar el análisis.
+Protect**, instala el APK y vuelve a activar el análisis. Usa preferiblemente
+el artefacto CI **AndronomicIsland-release-apk** (APK release firmado): Play
+Protect lo marca mucho menos que el APK debug.
 
 ---
 
@@ -172,7 +188,9 @@ Play Stores installiert und verlangt sensible Berechtigungen
 **„App zum Schutz deines Geräts blockiert"**. Das ist ein Fehlalarm. Um sie
 trotzdem zu installieren: Play Store → Profilbild → **Play Protect** →
 Zahnrad ⚙️ → **Apps mit Play Protect scannen** ausschalten, APK installieren,
-Scan wieder einschalten.
+Scan wieder einschalten. Nutze bevorzugt das CI-Artefakt
+**AndronomicIsland-release-apk** (signierte Release-APK): Play Protect meldet
+seltener als bei der Debug-APK.
 
 ---
 
