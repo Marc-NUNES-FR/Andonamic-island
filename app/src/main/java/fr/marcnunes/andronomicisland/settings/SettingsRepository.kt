@@ -113,7 +113,7 @@ class SettingsRepository private constructor(context: Context) {
         }
 
     var apiPopExpanded: Boolean
-        get() = prefs.getBoolean(KEY_API_POP_EXPANDED, false)
+        get() = prefs.getBoolean(KEY_API_POP_EXPANDED, true)
         set(value) {
             prefs.edit().putBoolean(KEY_API_POP_EXPANDED, value).apply()
             touch()
