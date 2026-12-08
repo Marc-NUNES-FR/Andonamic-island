@@ -51,6 +51,9 @@ class IslandOverlayService : Service() {
     private var music: IslandContent.Music? = null
     private var lastNotification: IslandContent.Notification? = null
     private var lastNotificationAt = 0L
+    private val apiSessions = LinkedHashMap<String, IslandContent.Notification>()
+    private val apiSessionExpiry = HashMap<String, Long>()
+    private var sessionTickerJob: Job? = null
     private var lastNotificationDisplayMs = NOTIFICATION_DISPLAY_MS
     private var battery: IslandContent.Battery? = null
     private var timeoutJob: Job? = null
@@ -249,14 +252,31 @@ class IslandOverlayService : Service() {
             }
             is IslandEvent.ApiShow -> {
                 if (!settings.moduleNotifications) return
-                pinnedModuleIndex = null
-                testMenuMode = false
-                dismissedMiniKey = null
-                miniRequested = false
-                lastNotification = event.content
-                lastNotificationAt = SystemClock.elapsedRealtime()
-                lastNotificationDisplayMs = event.durationMs
-                scheduleTimeout(event.durationMs)
+                val key = event.content.key
+                if (key.startsWith(API_SESSION_KEY_PREFIX)) {
+                    val sessionId = key.removePrefix(API_SESSION_KEY_PREFIX)
+                    val isNew = !apiSessions.containsKey(sessionId)
+                    apiSessions.remove(sessionId)
+                    apiSessions[sessionId] = event.content
+                    apiSessionExpiry[sessionId] =
+                        SystemClock.elapsedRealtime() + event.durationMs
+                    startSessionTicker()
+                    if (isNew) {
+                        pinnedModuleIndex = null
+                        testMenuMode = false
+                        miniRequested = false
+                    }
+                    recompute()
+                } else {
+                    pinnedModuleIndex = null
+                    testMenuMode = false
+                    dismissedMiniKey = null
+                    miniRequested = false
+                    lastNotification = event.content
+                    lastNotificationAt = SystemClock.elapsedRealtime()
+                    lastNotificationDisplayMs = event.durationMs
+                    scheduleTimeout(event.durationMs)
+                }
             }
             is IslandEvent.SystemModeChanged -> {
                 if (!settings.moduleSystemModes) return
@@ -411,8 +431,10 @@ class IslandOverlayService : Service() {
     private fun recompute() {
         if (!controllerReady) return
         val now = SystemClock.elapsedRealtime()
+        dropExpiredSessions(now)
         val timerState = TimerRepository.state.value
         val timerActive = settings.moduleTimer && timerState !is TimerRepository.State.Idle
+        val activeSession = apiSessions.values.lastOrNull()
         val content: IslandContent = when {
             testMenuMode -> IslandContent.TestMenu
             dotMode -> IslandContent.Dot
@@ -424,6 +446,7 @@ class IslandOverlayService : Service() {
                 finished = timerState is TimerRepository.State.Finished
             )
             music != null -> music!!
+            activeSession != null -> activeSession
             lastNotification != null && now - lastNotificationAt < lastNotificationDisplayMs ->
                 lastNotification!!
             battery != null && settings.moduleBattery -> battery!!
@@ -558,9 +581,30 @@ class IslandOverlayService : Service() {
         }
     }
 
+    private fun dropExpiredSessions(now: Long) {
+        val expired = apiSessionExpiry.filterValues { it <= now }.keys.toList()
+        if (expired.isEmpty()) return
+        expired.forEach { sessionId ->
+            apiSessions.remove(sessionId)
+            apiSessionExpiry.remove(sessionId)
+        }
+        recompute()
+    }
+
+    private fun startSessionTicker() {
+        if (sessionTickerJob?.isActive == true) return
+        sessionTickerJob = serviceScope.launch {
+            while (apiSessions.isNotEmpty()) {
+                delay(500L)
+                dropExpiredSessions(SystemClock.elapsedRealtime())
+            }
+        }
+    }
+
     private fun availableModules(): List<IslandContent> {
         val modules = mutableListOf<IslandContent>()
         lastNotification?.let { modules.add(it) }
+        modules.addAll(apiSessions.values.reversed())
         music?.let { modules.add(it) }
         val timerState = TimerRepository.state.value
         if (settings.moduleTimer && timerState !is TimerRepository.State.Idle) {
@@ -653,6 +697,8 @@ class IslandOverlayService : Service() {
         private const val SERVICE_NOTIFICATION_ID = 42
         private const val ACTION_STOP = "fr.marcnunes.andronomicisland.action.STOP"
         private const val NOTIFICATION_DISPLAY_MS = 5_000L
+        private const val API_SESSION_KEY_PREFIX = "api:"
+
         private const val FINISHED_DISPLAY_MS = 10_000L
         private const val MULTI_TAP_WINDOW_MS = 400L
         private const val TEST_DISPLAY_MS = 15_000L

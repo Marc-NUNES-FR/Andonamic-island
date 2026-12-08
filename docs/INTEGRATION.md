@@ -85,6 +85,7 @@ context.sendBroadcast(
 | `pkg`         | String | non         | Package de votre app : icône affichée + ouverture au tap  |
 | `duration_ms` | Long   | non         | Durée d'affichage, bornée entre 1 000 et 60 000 ms (déf. 5 000) |
 | `progress`    | Int    | non         | Progression 0–100 affichée en barre dans la pilule ; absent ou négatif = pas de barre |
+| `session`     | String | non         | Identifiant de session : les broadcasts suivants avec la même valeur mettent à jour cet îlot en place, sans voler le focus ; les sessions actives se naviguent au swipe gauche/droite et expirent après `duration_ms` sans renouvellement |
 
 \* au moins un des deux (`title` ou `text`) doit être non vide.
 
@@ -99,6 +100,13 @@ Comportement à connaître :
   l'animation d'apparition — idéal pour les activités « vivantes »
   (navigation, téléchargement, chrono…) : émettez à chaque tick avec
   `duration_ms` légèrement supérieur à l'intervalle.
+- **Sessions nommées (recommandé pour les activités vivantes)** : passez
+  `session = "download-1234"` (n'importe quel identifiant stable). Tant que
+  l'app ré-émet avant expiration, l'îlot reste affiché et se met à jour en
+  place — sans écraser ce que l'utilisateur regarde. Plusieurs apps peuvent
+  avoir des sessions simultanées : l'utilisateur bascule entre elles au
+  swipe gauche/droite, et une session sans renouvellement disparaît
+  proprement à l'expiration de `duration_ms`.
 - `pkg` est fortement recommandé : il fournit l'icône de votre app et permet
   d'ouvrir celle-ci au tap sur la pilule.
 - L'Island doit être en cours d'exécution ; si l'app a été forcée à l'arrêt,
@@ -142,7 +150,9 @@ dans la PR d'intégration.
 3. Extras: `title`, `text` (at least one required), `pkg` (optional: your
    package name, gives icon + tap-to-open), `duration_ms` (optional, clamped
    1 000–60 000 ms, default 5 000), `progress` (optional Int 0–100, shows a
-   progress bar in the pill).
+   progress bar in the pill), `session` (optional String id: re-broadcasts
+   with the same id update that island in place without stealing focus;
+   live sessions are swipe-cyclable and expire after `duration_ms`).
 4. The display is transient (max 60 s); the pill stays idle otherwise.
    Re-broadcasting while a display is live updates the pill **in place**
    (text crossfade + width spring + progress bar) instead of replaying the

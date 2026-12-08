@@ -30,6 +30,8 @@ class IslandApiReceiver : BroadcastReceiver() {
             .coerceIn(IslandApi.MIN_DURATION_MS, IslandApi.MAX_DURATION_MS)
 
         val progress = intent.getIntExtra(IslandApi.EXTRA_PROGRESS, -1).coerceIn(-1, 100)
+        val session = intent.getStringExtra(IslandApi.EXTRA_SESSION)?.trim()?.takeIf { it.isNotEmpty() }
+        val key = session ?: "api-${System.currentTimeMillis()}"
 
         IslandBus.post(
             IslandEvent.ApiShow(
@@ -39,7 +41,7 @@ class IslandApiReceiver : BroadcastReceiver() {
                     title = title,
                     text = text,
                     icon = icon,
-                    key = "api-${System.currentTimeMillis()}",
+                    key = key,
                     progress = progress
                 ),
                 durationMs = durationMs
