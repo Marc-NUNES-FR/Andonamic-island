@@ -52,6 +52,16 @@ service with spring animations.
 ./gradlew assembleRelease  # unsigned release APK
 ```
 
+## ⚠️ Play Protect blocks the install?
+
+The APK is distributed outside the Play Store and requests sensitive
+permissions (notification access, overlay), so Play Protect may show
+**"App blocked to protect your device"**. This is a false positive, not a virus.
+To install anyway: Play Store → profile picture → **Play Protect** →
+gear icon ⚙️ → turn off **Scan apps with Play Protect**, install the APK,
+then turn the scan back on. You can also open Play Protect's blocked-apps
+list and pick **Install anyway**.
+
 ## 🤖 CI
 
 `.github/workflows/android.yml` builds a **debug APK on every push / PR**
@@ -92,6 +102,15 @@ minuteur, charge — via un service au premier plan
 ./gradlew assembleRelease  # APK release (non signé)
 ```
 
+⚠️ **Play Protect bloque l'installation ?** L'APK est installé hors Play Store
+et demande des autorisations sensibles (accès aux notifications, superposition) :
+Play Protect peut afficher **« Appli bloquée pour protéger votre appareil »**.
+C'est un faux positif. Pour installer quand même : Play Store → photo de
+profil → **Play Protect** → engrenage ⚙️ → désactivez **Analyser les applis
+avec Play Protect**, installez l'APK, puis réactivez l'analyse. Vous pouvez
+aussi ouvrir la liste des applis bloquées de Play Protect et choisir
+**Installer quand même**.
+
 ---
 
 # 🇪🇸 Andronomic Island (Español)
@@ -116,6 +135,13 @@ temporizador y carga, mediante un servicio en primer plano
 ./gradlew assembleRelease  # APK release (sin firmar)
 ```
 
+⚠️ **¿Play Protect bloquea la instalación?** El APK se instala fuera de Play
+Store y pide permisos sensibles (acceso a notificaciones, overlay): Play
+Protect puede mostrar **«App bloqueada para proteger tu dispositivo»**. Es un
+falso positivo. Para instalarla igualmente: Play Store → foto de perfil →
+**Play Protect** → engranaje ⚙️ → desactiva **Analizar apps con Play
+Protect**, instala el APK y vuelve a activar el análisis.
+
 ---
 
 # 🇩🇪 Andronomic Island (Deutsch)
@@ -139,6 +165,14 @@ Feder-Animationen.
 ./gradlew assembleDebug    # Debug-APK
 ./gradlew assembleRelease  # Release-APK (uns signiert)
 ```
+
+⚠️ **Play Protect blockiert die Installation?** Die APK wird außerhalb des
+Play Stores installiert und verlangt sensible Berechtigungen
+(Benachrichtigungszugriff, Overlay): Play Protect zeigt dann evtl.
+**„App zum Schutz deines Geräts blockiert"**. Das ist ein Fehlalarm. Um sie
+trotzdem zu installieren: Play Store → Profilbild → **Play Protect** →
+Zahnrad ⚙️ → **Apps mit Play Protect scannen** ausschalten, APK installieren,
+Scan wieder einschalten.
 
 ---
 
