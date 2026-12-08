@@ -112,6 +112,13 @@ class SettingsRepository private constructor(context: Context) {
             touch()
         }
 
+    var apiPopExpanded: Boolean
+        get() = prefs.getBoolean(KEY_API_POP_EXPANDED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_API_POP_EXPANDED, value).apply()
+            touch()
+        }
+
     var miniIslandBlurEnabled: Boolean
         get() = prefs.getBoolean(KEY_MINI_ISLAND_BLUR_ENABLED, false)
         set(value) {
@@ -143,6 +150,7 @@ class SettingsRepository private constructor(context: Context) {
         private const val KEY_MINI_ISLAND = "mini_island"
         private const val KEY_MINI_ISLAND_BLUR = "mini_island_blur"
         private const val KEY_MINI_ISLAND_BLUR_ENABLED = "mini_island_blur_enabled"
+        private const val KEY_API_POP_EXPANDED = "api_pop_expanded"
         private const val KEY_AUTO_START = "auto_start"
                                 private const val DEFAULT_VERTICAL_OFFSET_DP = 6
         private const val DEFAULT_MINI_ISLAND_BLUR = 3f

@@ -342,6 +342,13 @@
                     android:text="@string/module_torch" />
 
                 <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switch_api_pop_expanded"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/api_pop_expanded" />
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
                     android:id="@+id/switch_mini_island"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

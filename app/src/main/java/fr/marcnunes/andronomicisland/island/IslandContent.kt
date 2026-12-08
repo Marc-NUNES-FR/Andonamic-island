@@ -22,8 +22,22 @@ sealed interface IslandContent {
         val text: String,
         val icon: Drawable?,
         val key: String,
-        val progress: Int = -1
-    ) : IslandContent
+        val progress: Int = -1,
+        val expandedTitle: String = "",
+        val expandedText: String = "",
+        val actions: List<String> = emptyList(),
+        val elements: List<IslandElement> = emptyList()
+    ) : IslandContent {
+        val hasExpandedData: Boolean
+            get() = expandedTitle.isNotEmpty() || expandedText.isNotEmpty() ||
+                actions.isNotEmpty() || elements.isNotEmpty()
+
+        val expandedDisplayTitle: String
+            get() = expandedTitle.ifEmpty { title }
+
+        val expandedDisplayText: String
+            get() = expandedText.ifEmpty { text }
+    }
 
     data class Music(
         val pkg: String,
@@ -63,6 +77,20 @@ enum class SystemModeKind {
     SILENT,
     AIRPLANE
 }
+
+enum class IslandShape {
+    SQUARE,
+    RECTANGLE,
+    CIRCLE,
+    STAR
+}
+
+data class IslandElement(
+    val shape: IslandShape,
+    val color: Int,
+    val widthDp: Float,
+    val heightDp: Float
+)
 
 enum class IslandGesture {
     Tap,

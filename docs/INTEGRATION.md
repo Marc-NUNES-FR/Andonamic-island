@@ -86,6 +86,11 @@ context.sendBroadcast(
 | `duration_ms` | Long   | non         | Durée d'affichage, bornée entre 1 000 et 60 000 ms (déf. 5 000) |
 | `progress`    | Int    | non         | Progression 0–100 affichée en barre dans la pilule ; absent ou négatif = pas de barre |
 | `session`     | String | non         | Identifiant de session : les broadcasts suivants avec la même valeur mettent à jour cet îlot en place, sans voler le focus ; les sessions actives se naviguent au swipe gauche/droite et expirent après `duration_ms` sans renouvellement |
+| `expanded_title` | String | non      | Titre de la **vue étendue** (si absent, `title` est réutilisé) |
+| `expanded_text`  | String | non      | Texte détaillé de la vue étendue, jusqu'à 3 lignes (si absent, `text` est réutilisé) |
+| `icon`        | Bitmap | non         | Logo personnalisé de la vue étendue (Bitmap parcelable) ; si absent, l'icône de l'app émettrice est utilisée |
+| `actions`     | ArrayList&lt;String&gt; | non | Libellés des boutons de la vue étendue (3 max). Chaque appui envoie un broadcast `ISLAND_ACTION` vers votre app (voir ci-dessous) |
+| `elements`    | ArrayList&lt;String&gt; | non | Éléments décoratifs de la vue étendue (6 max), format `forme|couleur|taille` (voir ci-dessous) |
 
 \* au moins un des deux (`title` ou `text`) doit être non vide.
 
@@ -109,6 +114,38 @@ Comportement à connaître :
   proprement à l'expiration de `duration_ms`.
 - `pkg` est fortement recommandé : il fournit l'icône de votre app et permet
   d'ouvrir celle-ci au tap sur la pilule.
+- **Vue étendue** : une session qui fournit au moins un des extras
+  `expanded_title` / `expanded_text` / `actions` / `elements` est « étendable ».
+  Navigation de l'utilisateur :
+
+  - **Swipe vers le bas (⬇️)** sur l'îlot compact → ouvre la vue étendue
+  - **Swipe vers le haut (⬆️)** sur la vue étendue → revenir à la pilule
+  - Dans la vue étendue, l'îlot elle-même n'est **pas cliquable** : seuls les
+    boutons déclarés dans `actions` réagissent au toucher, tout le reste
+    n'intercepte pas l'app.
+  - L'utilisateur peut aussi activer « Open API islands expanded by default »
+    dans l'app : les nouvelles sessions étendables apparaissent alors
+    directement en grand.
+
+- **Retour d'action** : quand l'utilisateur touche un bouton déclaré dans
+  `actions`, l'Island envoie un broadcast `ISLAND_ACTION` ciblé sur le package
+  émetteur, avec les extras `session` (id de session), `action_index` (Int) et
+  `action` (String). Avec le module `island-api`, un appel à
+  `IslandApi.registerActionListener(context) { index, label -> ... }` suffit ;
+  désenregistrez le récepteur retourné dans `onDestroy`.
+
+- **Éléments décoratifs** (`elements`) : chaque entrée suit le format
+  `forme|couleur|taille` :
+
+  - `forme` : `square`, `rectangle`, `circle` (ou `round`), `star`
+  - `couleur` : hexadécimal `#RRGGBB` ou `#AARRGGBB`
+  - `taille` : en dp, un nombre (`16`) pour square/circle/star, ou
+    `largeurxhauteur` (`40x12`) pour rectangle
+
+  Exemple : `circle|#4CAF50|14`, `rectangle|#2196F3|40x10`, `star|#FFC107|18`.
+  Avec le module `island-api` :
+  `IslandApi.ElementSpec(IslandApi.IslandShape.STAR, 0xFFFFC107.toInt(), 18f)`.
+  Les dimensions sont bornées à 120 dp et le nombre d'éléments à 6.
 - L'Island doit être en cours d'exécution ; si l'app a été forcée à l'arrêt,
   le flag `FLAG_INCLUDE_STOPPED_PACKAGES` (déjà géré par `IslandApi.show()`)
   permet quand même la livraison.

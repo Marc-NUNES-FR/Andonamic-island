@@ -29,6 +29,7 @@ import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.settings.SettingsRepository
 import fr.marcnunes.andronomicisland.view.LiquidGlassView
 import fr.marcnunes.andronomicisland.view.MorphingTextView
+import fr.marcnunes.andronomicisland.view.ShapeElementView
 import fr.marcnunes.andronomicisland.view.WaveView
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -39,7 +40,8 @@ class IslandViewController(
     private val settings: SettingsRepository,
     private val onGesture: (IslandGesture) -> Unit,
     private val onTestOption: (Int) -> Unit,
-    private val onTorchLevel: (Int) -> Unit
+    private val onTorchLevel: (Int) -> Unit,
+    private val onApiAction: (key: String, actionIndex: Int) -> Unit
 ) {
 
     private val appContext = context.applicationContext
@@ -63,6 +65,12 @@ class IslandViewController(
     private val progressBar: ProgressBar = view.findViewById(R.id.island_progress)
     private val torchSlider: SeekBar = view.findViewById(R.id.island_torch_slider)
     private val menuRows = mutableListOf<TextView>()
+    private val expandedContainer: LinearLayout = view.findViewById(R.id.island_expanded)
+    private val expandedLogo: ImageView = view.findViewById(R.id.island_expanded_logo)
+    private val expandedTitle: MorphingTextView = view.findViewById(R.id.island_expanded_title)
+    private val expandedText: TextView = view.findViewById(R.id.island_expanded_text)
+    private val expandedElements: LinearLayout = view.findViewById(R.id.island_expanded_elements)
+    private val expandedActions: LinearLayout = view.findViewById(R.id.island_expanded_actions)
     private var contentColorInt: Int = 0xFFFFFFFF.toInt()
     private var miniIslandShown = false
     private val sideZones = IslandSideZones(appContext, onGesture)
@@ -94,6 +102,9 @@ class IslandViewController(
 
     private var lastKey = ""
     private var allowTextMorph = true
+    private var expandedRequested = false
+    private var expandedActive = false
+    private var actionBgRes = R.drawable.bg_island_action
 
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -173,10 +184,19 @@ class IslandViewController(
         relayout()
     }
 
+    fun setExpandedMode(on: Boolean) {
+        expandedRequested = on
+    }
+
     fun show(content: IslandContent) {
         ensureAttached()
         val isMenu = content is IslandContent.TestMenu
-        pill.visibility = if (isMenu) View.GONE else View.VISIBLE
+        val expandedNotification = content as? IslandContent.Notification
+        val showExpanded = expandedRequested && expandedNotification?.hasExpandedData == true
+        val wasExpanded = expandedActive
+        expandedActive = showExpanded
+        pill.visibility = if (isMenu || showExpanded) View.GONE else View.VISIBLE
+        expandedContainer.visibility = if (showExpanded) View.VISIBLE else View.GONE
         menuContainer.visibility = if (isMenu) View.VISIBLE else View.GONE
         menuClose.visibility = if (isMenu) View.VISIBLE else View.GONE
         torchSlider.visibility = if (content is IslandContent.Torch) View.VISIBLE else View.GONE
@@ -268,6 +288,10 @@ class IslandViewController(
             }
             is IslandContent.Notification -> {
                 view.visibility = View.VISIBLE
+                if (showExpanded && expandedNotification != null) {
+                    renderExpanded(expandedNotification)
+                    animateSize(expandedWidth(), dp(EXPANDED_VIEW_HEIGHT_DP).toFloat())
+                } else {
                 val display = content.title
                 val hasProgress = content.progress in 0..100
                 progressBar.visibility = if (hasProgress) View.VISIBLE else View.GONE
@@ -287,6 +311,7 @@ class IslandViewController(
                         (if (hasProgress) dp(PROGRESS_WIDTH_DP + GAP_DP).toFloat() else 0f),
                     expandedHeight()
                 )
+                }
             }
             is IslandContent.Music -> {
                 view.visibility = View.VISIBLE
@@ -351,6 +376,7 @@ class IslandViewController(
         )
         updateSideZones()
         if (typeChanged) fadeIn(icon, title, wave)
+        if (showExpanded && !wasExpanded) fadeIn(expandedContainer)
         if (typeChanged &&
             content !is IslandContent.Countdown &&
             content !is IslandContent.Clock
@@ -450,6 +476,48 @@ class IslandViewController(
         }
     }
 
+    private fun renderExpanded(content: IslandContent.Notification) {
+        expandedLogo.setImageDrawable(content.icon ?: drawable(R.drawable.ic_bell))
+        expandedTitle.setTextImmediate(content.expandedDisplayTitle)
+        val bodyText = content.expandedDisplayText
+        expandedText.text = bodyText
+        expandedText.visibility = if (bodyText.isEmpty()) View.GONE else View.VISIBLE
+        expandedElements.removeAllViews()
+        content.elements.take(MAX_ELEMENTS).forEach { element ->
+            val shapeView = ShapeElementView(appContext)
+            expandedElements.addView(shapeView)
+            shapeView.configure(element.shape, element.color, element.widthDp, element.heightDp)
+        }
+        expandedElements.visibility =
+            if (content.elements.isEmpty()) View.GONE else View.VISIBLE
+        expandedActions.removeAllViews()
+        content.actions.take(MAX_ACTIONS).forEachIndexed { index, label ->
+            val button = TextView(appContext)
+            button.text = label
+            button.textSize = 13f
+            button.setPadding(dp(14), dp(7), dp(14), dp(7))
+            button.setTextColor(contentColorInt)
+            button.background = drawable(actionBgRes)
+            button.isClickable = true
+            button.setOnClickListener { onApiAction(content.key, index) }
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            if (index > 0) lp.marginStart = dp(8)
+            expandedActions.addView(button, lp)
+        }
+        expandedActions.visibility =
+            if (content.actions.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun expandedWidth(): Float {
+        val realWidthPx = ScreenMetrics.realBoundsPx(appContext).width().toFloat()
+        val minPx = dp(EXPANDED_MIN_WIDTH_DP).toFloat()
+        val maxPx = dp(EXPANDED_MAX_WIDTH_DP).toFloat()
+        return (realWidthPx * 0.7f).coerceIn(minPx, maxPx) * settings.sizeScale
+    }
+
     private fun showText(newText: String) {
         if (title.visibility != View.VISIBLE || !allowTextMorph) {
             title.setTextImmediate(newText)
@@ -531,6 +599,12 @@ class IslandViewController(
             if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
         )
         menuClose.setColorFilter(contentColor)
+        expandedContainer.background = drawable(
+            if (isDark) R.drawable.bg_island_glass else R.drawable.bg_island_glass_light
+        )
+        actionBgRes = if (isDark) R.drawable.bg_island_action else R.drawable.bg_island_action_light
+        expandedTitle.setTextColor(contentColor)
+        expandedText.setTextColor(contentColor)
         if (progressBar.visibility == View.VISIBLE) tintProgressBar()
         if (torchSlider.visibility == View.VISIBLE) tintTorchSlider()
         menuRows.forEach { it.setTextColor(contentColor) }
@@ -570,7 +644,7 @@ class IslandViewController(
 
     @SuppressLint("ClickableViewAccessibility")
     private fun installTouch() {
-        pill.setOnTouchListener { _, event ->
+        val touchListener = View.OnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
@@ -602,6 +676,8 @@ class IslandViewController(
                 else -> false
             }
         }
+        pill.setOnTouchListener(touchListener)
+        expandedContainer.setOnTouchListener(touchListener)
     }
 
     private fun detectGesture(event: MotionEvent): IslandGesture {
@@ -731,6 +807,11 @@ class IslandViewController(
         const val MENU_V_PADDING_DP = 8
         const val PROGRESS_WIDTH_DP = 56
         const val MAX_WIDTH_DP = 250
+        const val EXPANDED_VIEW_HEIGHT_DP = 150
+        const val EXPANDED_MIN_WIDTH_DP = 240
+        const val EXPANDED_MAX_WIDTH_DP = 360
+        const val MAX_ACTIONS = 3
+        const val MAX_ELEMENTS = 6
         private val CONTENT_COLOR_ON_DARK: Int = 0xFFFFFFFF.toInt()
         private val CONTENT_COLOR_ON_LIGHT: Int = 0xFF14141A.toInt()
         const val ROW_PADDING_DP = 14

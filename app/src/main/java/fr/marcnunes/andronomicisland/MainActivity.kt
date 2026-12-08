@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchModuleClock: SwitchMaterial
     private lateinit var switchModuleSystem: SwitchMaterial
     private lateinit var switchModuleTorch: SwitchMaterial
+    private lateinit var switchApiPopExpanded: SwitchMaterial
     private lateinit var switchMiniIsland: SwitchMaterial
     private lateinit var switchMiniBlurEnabled: SwitchMaterial
     private lateinit var seekMiniBlur: SeekBar
@@ -129,6 +130,7 @@ class MainActivity : AppCompatActivity() {
         switchModuleClock = findViewById(R.id.switch_module_clock)
         switchModuleSystem = findViewById(R.id.switch_module_system)
         switchModuleTorch = findViewById(R.id.switch_module_torch)
+        switchApiPopExpanded = findViewById(R.id.switch_api_pop_expanded)
         switchMiniIsland = findViewById(R.id.switch_mini_island)
         switchMiniBlurEnabled = findViewById(R.id.switch_mini_blur_enabled)
         seekMiniBlur = findViewById(R.id.seek_mini_blur)
@@ -285,6 +287,11 @@ class MainActivity : AppCompatActivity() {
         switchModuleTorch.isChecked = settings.moduleTorch
         switchModuleTorch.setOnCheckedChangeListener { _, checked ->
             settings.moduleTorch = checked
+        }
+
+        switchApiPopExpanded.isChecked = settings.apiPopExpanded
+        switchApiPopExpanded.setOnCheckedChangeListener { _, checked ->
+            settings.apiPopExpanded = checked
         }
 
         switchMiniIsland.isChecked = settings.miniIslandEnabled

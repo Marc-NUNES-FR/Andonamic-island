@@ -31,6 +31,7 @@
     <string name="mini_island_desc">A small island under the main one showing the full notification content. Only that island is blurred for privacy.</string>
     <string name="mini_island_blur">Mini island blur level</string>
     <string name="mini_island_blur_enabled">Blur the mini island text</string>
+    <string name="api_pop_expanded">Open API islands expanded by default</string>
     <string name="timer_title">Timer</string>
     <string name="minutes">Minutes</string>
     <string name="seconds">Seconds</string>

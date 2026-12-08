@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import fr.marcnunes.andronomicisland.MainActivity
+import fr.marcnunes.andronomicisland.api.IslandApi
 import fr.marcnunes.andronomicisland.R
 import fr.marcnunes.andronomicisland.battery.BatteryWatcher
 import fr.marcnunes.andronomicisland.media.MediaSessionWatcher
@@ -53,6 +54,7 @@ class IslandOverlayService : Service() {
     private var lastNotificationAt = 0L
     private val apiSessions = LinkedHashMap<String, IslandContent.Notification>()
     private val apiSessionExpiry = HashMap<String, Long>()
+    private var expandedApiSessionKey: String? = null
     private var sessionTickerJob: Job? = null
     private var lastNotificationDisplayMs = NOTIFICATION_DISPLAY_MS
     private var battery: IslandContent.Battery? = null
@@ -93,7 +95,8 @@ class IslandOverlayService : Service() {
             settings = settings,
             onGesture = ::handleGesture,
             onTestOption = ::onTestOptionPicked,
-            onTorchLevel = ::onTorchLevelChanged
+            onTorchLevel = ::onTorchLevelChanged,
+            onApiAction = ::onApiAction
         )
         miniIsland = MiniIslandViewController(
             context = this,
@@ -264,6 +267,9 @@ class IslandOverlayService : Service() {
                         pinnedModuleIndex = null
                         testMenuMode = false
                         miniRequested = false
+                        if (settings.apiPopExpanded && event.content.hasExpandedData) {
+                            expandedApiSessionKey = event.content.key
+                        }
                     }
                     recompute()
                 } else {
@@ -454,6 +460,10 @@ class IslandOverlayService : Service() {
             else -> IslandContent.Hidden
         }
         lastContent = content
+        controller?.setExpandedMode(
+            content is IslandContent.Notification &&
+                content.key == expandedApiSessionKey
+        )
         controller?.show(content)
         updateMiniIsland(content)
     }
@@ -524,8 +534,13 @@ class IslandOverlayService : Service() {
             }
             return
         }
+        val currentNotification = lastContent as? IslandContent.Notification
+        val apiSessionKey = currentNotification?.key
+            ?.takeIf { it.startsWith(API_SESSION_KEY_PREFIX) && it == expandedApiSessionKey }
         when (gesture) {
-            IslandGesture.Tap -> openLinkedApp(lastContent)
+            IslandGesture.Tap -> {
+                if (apiSessionKey == null) openLinkedApp(lastContent)
+            }
             IslandGesture.LongPress -> expandMiniIsland()
             IslandGesture.SwipeRight -> {
                 val modules = availableModules()
@@ -545,9 +560,39 @@ class IslandOverlayService : Service() {
                     recompute()
                 }
             }
-            IslandGesture.SwipeUp -> enterDotMode()
-            IslandGesture.SwipeDown -> openLinkedApp(lastContent)
+            IslandGesture.SwipeUp -> {
+                if (apiSessionKey != null) {
+                    expandedApiSessionKey = null
+                    recompute()
+                } else {
+                    enterDotMode()
+                }
+            }
+            IslandGesture.SwipeDown -> {
+                if (currentNotification?.hasExpandedData == true &&
+                    apiSessionKey == null &&
+                    currentNotification.key.startsWith(API_SESSION_KEY_PREFIX)
+                ) {
+                    expandedApiSessionKey = currentNotification.key
+                    recompute()
+                } else {
+                    openLinkedApp(lastContent)
+                }
+            }
         }
+    }
+
+    private fun onApiAction(key: String, actionIndex: Int) {
+        val content = apiSessions[key.removePrefix(API_SESSION_KEY_PREFIX)] ?: return
+        if (content.pkg.isEmpty()) return
+        val label = content.actions.getOrNull(actionIndex) ?: return
+        val intent = Intent(IslandApi.ACTION_ISLAND_ACTION).apply {
+            setPackage(content.pkg)
+            putExtra(IslandApi.EXTRA_ACTION_SESSION, key.removePrefix(API_SESSION_KEY_PREFIX))
+            putExtra(IslandApi.EXTRA_ACTION_INDEX, actionIndex)
+            putExtra(IslandApi.EXTRA_ACTION_LABEL, label)
+        }
+        runCatching { sendBroadcast(intent) }
     }
 
     private fun enterDotMode() {
@@ -586,6 +631,9 @@ class IslandOverlayService : Service() {
         expired.forEach { sessionId ->
             apiSessions.remove(sessionId)
             apiSessionExpiry.remove(sessionId)
+            if (API_SESSION_KEY_PREFIX + sessionId == expandedApiSessionKey) {
+                expandedApiSessionKey = null
+            }
         }
         recompute()
     }
