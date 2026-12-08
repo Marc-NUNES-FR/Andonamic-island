@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Andronomic Island</string>
+    <string name="onboarding_intro">Bring the iPhone Dynamic Island experience to your Android phone: a smart pill living around your camera punch hole.</string>
+    <string name="permissions_title">Permissions</string>
+    <string name="permission_overlay_title">Display over other apps</string>
+    <string name="permission_overlay_desc">Required to draw the island above everything.</string>
+    <string name="permission_listener_title">Notification access</string>
+    <string name="permission_listener_desc">Required to mirror incoming notifications on the island.</string>
+    <string name="permission_notifications_title">Notifications</string>
+    <string name="permission_notifications_desc">Used for the background service notification and for test notifications.</string>
+    <string name="permission_granted">Granted</string>
+    <string name="permission_missing">Missing</string>
+    <string name="action_grant">Grant</string>
+    <string name="general_title">General</string>
+    <string name="setting_overlay_enabled">Enable the island</string>
+    <string name="setting_always_visible">Always show the compact pill</string>
+    <string name="setting_offset">Vertical position</string>
+    <string name="setting_offset_horizontal">Horizontal position</string>
+    <string name="value_px">%d px</string>
+    <string name="value_dp">%d dp</string>
+    <string name="setting_size">Pill size</string>
+    <string name="value_percent">%d %%</string>
+    <string name="modules_title">Modules</string>
+    <string name="module_notifications">Notifications</string>
+    <string name="module_music">Now playing</string>
+    <string name="module_timer">Timer</string>
+    <string name="module_battery">Battery</string>
+    <string name="module_clock">Clock (live seconds)</string>
+    <string name="mini_island_title">MiniAndroLand (notification details)</string>
+    <string name="mini_island_desc">A small island under the main one showing the full notification content. Only that island is blurred for privacy.</string>
+    <string name="mini_island_blur">Mini island blur level</string>
+    <string name="mini_island_blur_enabled">Blur the mini island text</string>
+    <string name="api_pop_expanded">Open API islands expanded by default</string>
+    <string name="setting_island_style">Island style</string>
+    <string name="style_liquid_glass">Liquid Glass</string>
+    <string name="style_uniform_oled">Uniform (OLED black)</string>
+    <string name="setting_island_accent">Accent color</string>
+    <string name="accent_none">None</string>
+    <string name="timer_title">Timer</string>
+    <string name="minutes">Minutes</string>
+    <string name="seconds">Seconds</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_resume">Resume</string>
+    <string name="timer_reset">Reset</string>
+    <string name="timer_finished">Done!</string>
+
+    <string name="test_island">Test the island</string>
+    <string name="test_choose_title">What should the island show?</string>
+
+    <string-array name="test_options">
+        <item>Notification</item>
+        <item>Music</item>
+        <item>Timer (30 s)</item>
+        <item>Charging</item>
+        <item>Mini island</item>
+    </string-array>
+
+    <string-array name="test_app_labels">
+        <item>Spotify</item>
+        <item>WhatsApp</item>
+        <item>Instagram</item>
+        <item>Gmail</item>
+        <item>Telegram</item>
+        <item>YouTube</item>
+        <item>Signal</item>
+    </string-array>
+
+    <string-array name="test_messages">
+        <item>Hey, are you coming tonight? 🎉</item>
+        <item>Your package has been shipped! 📦</item>
+        <item>Meeting starts in 10 minutes</item>
+        <item>New follower: @marc_nunes</item>
+        <item>Your verification code is 428193</item>
+        <item>Missed call (2)</item>
+        <item>Photo sent 📸</item>
+        <item>Reminder: water the plants 🌱</item>
+    </string-array>
+
+    <string-array name="test_music_titles">
+        <item>Midnight City</item>
+        <item>Blinding Lights</item>
+        <item>Le Vent Nous Portera</item>
+        <item>Get Lucky</item>
+        <item>Nights</item>
+    </string-array>
+
+    <string-array name="test_music_artists">
+        <item>M83</item>
+        <item>The Weeknd</item>
+        <item>Noir Désir</item>
+        <item>Daft Punk</item>
+        <item>Frank Ocean</item>
+    </string-array>
+    <string name="stop_service">Stop the island</string>
+    <string name="notif_channel_service">Island service</string>
+    <string name="notif_service_title">Andronomic Island is active</string>
+    <string name="notif_service_text">The island keeps running in the background.</string>
+    <string name="action_stop">Stop</string>
+
+    <string name="mini_close">Close</string>
+    <string name="mini_expand">Show notification in mini island</string>
+    <string name="module_system">System modes (DND, silent, airplane)</string>
+    <string name="module_torch">Flashlight control</string>
+    <string name="system_dnd_on">Do not disturb on</string>
+    <string name="system_dnd_off">Do not disturb off</string>
+    <string name="system_silent_on">Silent mode on</string>
+    <string name="system_silent_off">Silent mode off</string>
+    <string name="system_airplane_on">Airplane mode on</string>
+    <string name="system_airplane_off">Airplane mode off</string>
+    <string name="permission_show_island_label">Show island content</string>
+    <string name="permission_show_island_description">Allows an app to send content to the Andronomic Island overlay.</string>
+</resources>
