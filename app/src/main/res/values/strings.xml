@@ -109,4 +109,6 @@
     <string name="system_silent_off">Silent mode off</string>
     <string name="system_airplane_on">Airplane mode on</string>
     <string name="system_airplane_off">Airplane mode off</string>
+    <string name="permission_show_island_label">Show island content</string>
+    <string name="permission_show_island_description">Allows an app to send content to the Andronomic Island overlay.</string>
 </resources>

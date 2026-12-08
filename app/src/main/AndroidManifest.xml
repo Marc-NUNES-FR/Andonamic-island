@@ -13,8 +13,8 @@
     <permission
         android:name="fr.marcnunes.andronomicisland.permission.SHOW_ISLAND"
         android:protectionLevel="normal"
-        android:label="Show island content"
-        android:description="Allows an app to send content to the Andronomic Island overlay." />
+        android:label="@string/permission_show_island_label"
+        android:description="@string/permission_show_island_description" />
 
     <application
         android:name=".App"
